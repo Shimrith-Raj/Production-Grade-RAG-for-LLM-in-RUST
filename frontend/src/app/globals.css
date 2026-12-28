@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #09090b;
+    color: #f4f4f5;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  * {
+    border-color: #27272a;
+  }
+}
+
+/* Crisp dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Markdown prose overrides */
+.rag-prose {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #e4e4e7;
+}
+.rag-prose p {
+  margin-bottom: 0.7rem;
+}
+.rag-prose p:last-child {
+  margin-bottom: 0;
+}
+.rag-prose ul,
+.rag-prose ol {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+}
+.rag-prose ul {
+  list-style-type: disc;
+}
+.rag-prose ol {
+  list-style-type: decimal;
+}
+.rag-prose li {
+  margin-bottom: 0.25rem;
+}
+.rag-prose code {
+  background: #18181c;
+  border: 1px solid #27272a;
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.82rem;
+  font-family: var(--font-jetbrains-mono), monospace;
+  color: #67e8f9;
+}
+.rag-prose pre {
+  background: #0c0c0f;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.rag-prose strong {
+  color: #fafafa;
+  font-weight: 600;
+}
+.rag-prose h3,
+.rag-prose h4 {
+  font-weight: 600;
+  color: #fafafa;
+  margin: 0.85rem 0 0.35rem;
+}

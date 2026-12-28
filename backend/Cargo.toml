@@ -1,0 +1,42 @@
+[package]
+name = "vectorforge-rag"
+version = "0.1.0"
+edition = "2021"
+description = "Production-grade Hybrid RAG Chatbot backend in pure Rust (Axum + Qdrant + FastEmbed + BM25 + BGE Reranker)"
+license = "MIT"
+
+[lib]
+name = "vectorforge_rag"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vectorforge-rag"
+path = "src/main.rs"
+
+[[bin]]
+name = "ingest-pdf"
+path = "src/bin/ingest_pdf.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.7", features = ["cors", "limit", "trace"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+qdrant-client = "1.21"
+fastembed = { version = "8", default-features = false, features = ["onnx", "ort-download-binaries-native-tls", "hf-hub-native-tls", "onig"] }
+pdf-extract = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+thiserror = "2"
+regex = "1"
+clap = { version = "4", features = ["derive"] }
+futures-util = "0.3"
+
+[dev-dependencies]
+proptest = "1"
