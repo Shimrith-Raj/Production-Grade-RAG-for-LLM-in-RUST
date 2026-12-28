@@ -2,6 +2,8 @@
 name = "vectorforge-rag"
 version = "0.1.0"
 edition = "2021"
+authors = ["Shimrith Raj"]
+repository = "https://github.com/Shimrith-Raj/Production-Grade-RAG-for-LLM-in-RUST"
 description = "Production-grade Hybrid RAG Chatbot backend in pure Rust (Axum + Qdrant + FastEmbed + BM25 + BGE Reranker)"
 license = "MIT"
 

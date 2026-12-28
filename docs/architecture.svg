@@ -426,10 +426,13 @@
   <g transform="translate(32, 906)">
     <rect width="1536" height="50" rx="12" fill="#111115" stroke="#27272a" stroke-width="1.2"/>
     <circle cx="24" cy="25" r="4.5" fill="#34d399"/>
-    <text x="38" y="29" fill="#e4e4e7" font-size="11.5" font-weight="600">Formal Mathematical Proofs (proptest):</text>
-    <text x="278" y="29" fill="#a1a1aa" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace">T1 BM25 Bounds · T2 Path-Graph Pₙ · T3 RRF &amp; σ(x) · T4 Disjoint Neighbors · T5 BGE S³⁸³ + Soundness Meta-Proofs</text>
+    <text x="38" y="29" fill="#e4e4e7" font-size="11.5" font-weight="600">Formal Proofs (proptest):</text>
+    <text x="218" y="29" fill="#a1a1aa" font-size="10.8" font-family="ui-monospace, JetBrains Mono, monospace">T1 BM25 · T2 Path-Graph Pₙ · T3 RRF &amp; σ(x) · T4 Disjoint Neighbors · T5 BGE S³⁸³ + Meta-Proofs</text>
 
-    <line x1="1158" y1="12" x2="1158" y2="38" stroke="#27272a"/>
-    <text x="1178" y="29" fill="#67e8f9" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace">100% Pure Rust · Zero Python · Local or Qdrant Cloud</text>
+    <line x1="948" y1="12" x2="948" y2="38" stroke="#27272a"/>
+    <text x="968" y="29" fill="#67e8f9" font-size="10.8" font-family="ui-monospace, JetBrains Mono, monospace">100% Pure Rust · Local or Qdrant Cloud</text>
+
+    <line x1="1264" y1="12" x2="1264" y2="38" stroke="#27272a"/>
+    <text x="1284" y="29" fill="#fdba74" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="600">Created by Shimrith Raj</text>
   </g>
 </svg>

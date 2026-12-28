@@ -1,5 +1,7 @@
 # VectorForge RAG — Pure Rust Production-Grade Hybrid RAG Chatbot
 
+> Created by **Shimrith Raj** ([GitHub](https://github.com/Shimrith-Raj))
+
 An open-source, portfolio-ready **Hybrid RAG Chatbot** implemented with a **100% Pure Rust backend** (`Axum` + `qdrant-client` + Rust `fastembed` + pure Rust BM25/TF-IDF + `pdf-extract`) and a **Next.js dark studio UI** featuring a live **RAG Pipeline Inspector**, **BYOK (Bring Your Own Key)** multi-provider LLM orchestration, drag-and-drop PDF ingestion, and a **formal mathematical proof test suite**.
 
 ![VectorForge RAG Architecture](docs/architecture.svg)
@@ -67,9 +69,9 @@ cargo test --manifest-path backend/Cargo.toml -- --ignored theorem_5
 cp .env.example .env
 docker compose up --build
 ```
-- UI: http://localhost:3000
-- Rust API: http://localhost:8000
-- Qdrant Dashboard: http://localhost:6333/dashboard
+- UI: `http://localhost:3000` *(local once running)*
+- Rust API: `http://localhost:8000` *(local once running)*
+- Qdrant Dashboard: `http://localhost:6333/dashboard` *(local once running)*
 
 ### Option B: Local Zero-Docker Run
 1. Start a standalone `qdrant` binary using `backend/qdrant-config.yaml` (HTTP `6333`, gRPC `6334`).
@@ -99,6 +101,12 @@ docker compose up --build
 | `POST` | `/api/rerank` | Rerank passages using `BAAI/bge-reranker-base` |
 | `POST` | `/api/retrieve` | Retrieval Sandbox (no API key required) returning Top-K + full `PipelineTrace` |
 | `POST` | `/api/chat` | Agentic Tool-Calling Orchestrator + BYOK LLM returning cited answer + `PipelineTrace` |
+
+---
+
+## Author
+
+Created by **Shimrith Raj** — [github.com/Shimrith-Raj](https://github.com/Shimrith-Raj)
 
 ---
 
