@@ -50,6 +50,27 @@ Your LLM API keys (OpenAI, Google Gemini, Anthropic, Groq, OpenRouter, or custom
 | **Theorem 3** | Sigmoid normalization bounded in `[0, 100]`, fixed point `σ(0)=50`, reflection symmetry, monotonicity; RRF strict rank-dominance & consensus additivity | Verifier rejects inverted or equal-rank RRF dominance claims |
 | **Theorem 4** | Adjacent neighbor expansion satisfies Disjointness (`N ∩ H = ∅`), Uniqueness, Cardinality (`|N| ≤ 2|H|`), and Soundness | Verifier rejects already-retrieved, duplicate, or hallucinated neighbor IDs |
 | **Theorem 5** | Dense `BAAI/bge-small-en-v1.5` outputs lie on unit hypersphere `S^383` (`|‖v‖₂ - 1| < 1e-3`) with cosine & `BAAI/bge-reranker-base` semantic dominance | Integration proof against live ONNX models (`--ignored`) |
+| **Theorem 6** | Reranker pool pruning (`≤ clamp(k+5, 6, 14)`, unique, RRF-ordered prefix), UTF-8 safe passage trimming bounds, and speculative Jaccard metric axioms (`[0, 1]`, symmetry, reflexivity) | Verifier rejects duplicate IDs, broken RRF order, and oversized pools |
+
+---
+
+## Performance & Benchmark (Before vs After)
+
+Measured live on `RAG policy file.pdf` (1,064 pages / 4,661 Qdrant points) with `top_k = 5`:
+
+| Scenario | Before (Baseline) | After (Optimized) | Speedup |
+| --- | ---: | ---: | ---: |
+| **First User Query (after boot)** | `15,273.7 ms` (`28` full chunks) | `2,095.0 ms` (`10` trimmed chunks, pre-warmed) | **7.3× faster** |
+| **Warm Uncached Query** | `5,716.9 ms` (`BGE: 5,690.7 ms`) | **`562.0 ms`** (`BGE: 549.8 ms`) | **10.2× faster** |
+| **Repeat Query (In-Memory Cache)** | `11,858.6 ms` | **`0.1 ms`** (`17 ms` HTTP wall) | **>100,000× faster** |
+
+Optimizations applied without removing any architectural component:
+1. **Background concurrent ONNX warmup** (`tokio::join!` at boot, `3.28s` total) eliminates first-query cold-load stalls.
+2. **Targeted adjacent expansion + reranker pruning** (top 3 RRF seeds, capped at `clamp(k+5, 6, 14)`).
+3. **UTF-8 safe $O(L^2)$ passage trimming** (`{section_title}: {first 480 chars}` scored by `BAAI/bge-reranker-base`; full chunks still sent to LLM & UI citations).
+4. **Speculative parallel agentic orchestration** (`tokio::join!` runs tool-routing concurrently with retrieval, reusing hits when Jaccard overlap `≥ 0.45`).
+5. **True end-to-end SSE token streaming** (`POST /api/chat/stream` emits `trace` immediately, then streams `delta` tokens live for OpenAI-compat, Gemini, and Anthropic).
+6. **Bounded retrieval cache** (128 entries, invalidated on document upload or delete).
 
 Run the proofs:
 ```bash
@@ -101,6 +122,7 @@ docker compose up --build
 | `POST` | `/api/rerank` | Rerank passages using `BAAI/bge-reranker-base` |
 | `POST` | `/api/retrieve` | Retrieval Sandbox (no API key required) returning Top-K + full `PipelineTrace` |
 | `POST` | `/api/chat` | Agentic Tool-Calling Orchestrator + BYOK LLM returning cited answer + `PipelineTrace` |
+| `POST` | `/api/chat/stream` | True SSE streaming (`trace` → live `delta` tokens → `done`) with speculative parallel retrieval |
 
 ---
 

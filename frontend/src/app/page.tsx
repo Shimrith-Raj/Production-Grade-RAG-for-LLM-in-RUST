@@ -11,7 +11,7 @@ import {
   deleteDocument,
   fetchDocuments,
   fetchHealth,
-  runChat,
+  runChatStream,
   runRetrieve,
 } from "@/lib/api";
 import {
@@ -156,19 +156,51 @@ export default function HomePage() {
           .slice(-6)
           .map((m) => ({ role: m.role, content: m.content }));
 
-        const res = await runChat(query, history, selectedDocIds, settings);
-        const assistantMsg: ChatMessage = {
-          id: `a-${Date.now()}`,
+        const assistantId = `a-${Date.now()}`;
+        const placeholderMsg: ChatMessage = {
+          id: assistantId,
           role: "assistant",
-          content: res.answer,
+          content: "",
           mode: "chat",
-          provider: res.provider,
-          model: res.model,
-          trace: res.trace,
           timestamp: new Date().toISOString(),
         };
-        setMessages((prev) => [...prev, assistantMsg]);
-        setActiveMessageId(assistantMsg.id);
+        setMessages((prev) => [...prev, placeholderMsg]);
+        setActiveMessageId(assistantId);
+
+        let streamError: string | null = null;
+        await runChatStream(query, history, selectedDocIds, settings, {
+          onTrace: ({ provider, model, trace }) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, provider, model, trace } : m
+              )
+            );
+          },
+          onDelta: (token) => {
+            setSending(false);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, content: m.content + token } : m
+              )
+            );
+          },
+          onDone: ({ trace }) => {
+            if (trace) {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, trace } : m))
+              );
+            }
+          },
+          onError: (msg) => {
+            streamError = msg;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, error: msg } : m))
+            );
+          },
+        });
+        if (streamError) {
+          setSending(false);
+        }
       }
     } catch (err) {
       const assistantMsg: ChatMessage = {

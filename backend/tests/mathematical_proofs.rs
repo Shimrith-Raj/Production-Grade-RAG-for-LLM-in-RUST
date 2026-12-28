@@ -15,7 +15,10 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use vectorforge_rag::models::ChunkRecord;
 use vectorforge_rag::services::embedding::EmbeddingService;
-use vectorforge_rag::services::orchestrator::{compute_rrf_score, normalize_logit_score};
+use vectorforge_rag::services::orchestrator::{
+    build_rerank_passage, compute_rrf_score, normalize_logit_score, prune_rerank_candidates,
+    query_token_jaccard,
+};
 use vectorforge_rag::services::pdf_parser::{build_parsed_document, ParsedPage};
 use vectorforge_rag::services::reranker::RerankerService;
 use vectorforge_rag::services::sparse::{encode_document_sparse, SparseEmbedding};
@@ -532,4 +535,148 @@ async fn theorem_5_bge_unit_sphere_and_reranker_ordering() {
         ranked[0].score,
         ranked[1].score
     );
+}
+
+// ============================================================================
+// THEOREM 6: Reranker Pruning, UTF-8 Safe Trimming & Speculative Jaccard Proofs
+// ============================================================================
+
+fn verify_pruned_pool_axioms(
+    rrf_hits: &[CandidateChunk],
+    pruned: &[CandidateChunk],
+    top_k: usize,
+) -> Result<(), String> {
+    let max_pool = (top_k.saturating_add(5)).clamp(6, 14);
+    if pruned.len() > max_pool {
+        return Err(format!(
+            "Pool bound violated: |pruned|={} > max_pool={}",
+            pruned.len(),
+            max_pool
+        ));
+    }
+
+    let mut seen: HashSet<&str> = HashSet::new();
+    for c in pruned {
+        if !seen.insert(c.chunk_id.as_str()) {
+            return Err(format!("Uniqueness violated: duplicate chunk_id '{}'", c.chunk_id));
+        }
+    }
+
+    // RRF prefix preservation: unique leading RRF IDs up to max_pool appear first in exact order
+    let mut expected_rrf: Vec<&str> = Vec::new();
+    let mut rrf_seen: HashSet<&str> = HashSet::new();
+    for h in rrf_hits {
+        if expected_rrf.len() >= max_pool {
+            break;
+        }
+        if rrf_seen.insert(h.chunk_id.as_str()) {
+            expected_rrf.push(h.chunk_id.as_str());
+        }
+    }
+    for (idx, exp_id) in expected_rrf.iter().enumerate() {
+        let got = pruned.get(idx).map(|c| c.chunk_id.as_str());
+        if got != Some(*exp_id) {
+            return Err(format!(
+                "RRF order preservation violated at {}: expected {:?}, got {:?}",
+                idx, exp_id, got
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn verify_jaccard_axioms(a: &str, b: &str) -> Result<(), String> {
+    let jab = query_token_jaccard(a, b);
+    let jba = query_token_jaccard(b, a);
+    let jaa = query_token_jaccard(a, a);
+    if !(0.0..=1.0).contains(&jab) || !jab.is_finite() {
+        return Err(format!("Range violated: J(a,b)={}", jab));
+    }
+    if (jab - jba).abs() > 1e-6 {
+        return Err(format!("Symmetry violated: J(a,b)={} != J(b,a)={}", jab, jba));
+    }
+    if (jaa - 1.0).abs() > 1e-6 {
+        return Err(format!("Reflexivity violated: J(a,a)={} != 1.0", jaa));
+    }
+    Ok(())
+}
+
+/// **Theorem 6d (Meta-Proof — Soundness of Pruned Pool Oracle):**
+/// Exceeding `max_pool`, duplicating an ID, or breaking RRF prefix order must fail verification.
+#[test]
+fn theorem_6d_meta_proof_pruning_oracle_rejects_violations() {
+    let rrf = vec![
+        make_hit("r1", None, None),
+        make_hit("r2", None, None),
+    ];
+    let adj = vec![make_hit("a1", None, None)];
+    let ok_pool = prune_rerank_candidates(rrf.clone(), adj, 5);
+    verify_pruned_pool_axioms(&rrf, &ok_pool, 5).expect("Valid pruned pool must pass");
+
+    let dup_pool = vec![make_hit("r1", None, None), make_hit("r1", None, None)];
+    assert!(verify_pruned_pool_axioms(&rrf, &dup_pool, 5).is_err(), "Must reject duplicate ID");
+
+    let reversed_pool = vec![make_hit("r2", None, None), make_hit("r1", None, None)];
+    assert!(verify_pruned_pool_axioms(&rrf, &reversed_pool, 5).is_err(), "Must reject broken RRF order");
+
+    let oversized: Vec<CandidateChunk> = (0..15).map(|i| make_hit(&format!("x{}", i), None, None)).collect();
+    assert!(verify_pruned_pool_axioms(&[], &oversized, 5).is_err(), "Must reject oversized pool");
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    /// **Theorem 6a (UTF-8 Safe Cross-Encoder Passage Trimming):**
+    /// `∀ title, ∀ text ∈ Unicode String, ∀ max_chars ∈ [16, 600]`:
+    /// `build_rerank_passage` never panics on multi-byte boundaries, retains `title` when non-empty,
+    /// and bounds total scalar length `≤ max_chars + title.chars().count() + 2`.
+    #[test]
+    fn theorem_6a_universal_utf8_passage_trimming(
+        title in "[A-Za-z0-9 —]{0,40}",
+        text in ".{0,900}",
+        max_chars in 16usize..600,
+    ) {
+        let passage = build_rerank_passage(&title, &text, max_chars);
+        let trimmed_title = title.trim();
+        let expected_bound = if trimmed_title.is_empty() {
+            max_chars
+        } else {
+            trimmed_title.chars().count() + 2 + max_chars
+        };
+        if !trimmed_title.is_empty() {
+            prop_assert!(passage.starts_with(trimmed_title));
+        }
+        prop_assert!(
+            passage.chars().count() <= expected_bound,
+            "Bound violated: {} > {}",
+            passage.chars().count(),
+            expected_bound
+        );
+    }
+
+    /// **Theorem 6b (Universal Reranker Candidate Pool Pruning Axioms):**
+    /// `∀ rrf, ∀ adj, ∀ top_k ∈ [1, 20]`: pruned pool satisfies cardinality, uniqueness, and RRF prefix order.
+    #[test]
+    fn theorem_6b_universal_pruning_axioms(
+        rrf_ids in prop::collection::vec(0usize..25, 0..16),
+        adj_ids in prop::collection::vec(0usize..35, 0..24),
+        top_k in 1usize..20,
+    ) {
+        let rrf_hits: Vec<CandidateChunk> = rrf_ids.into_iter().map(|i| make_hit(&format!("c{}", i), None, None)).collect();
+        let adj_hits: Vec<CandidateChunk> = adj_ids.into_iter().map(|i| make_hit(&format!("c{}", i), None, None)).collect();
+        let pruned = prune_rerank_candidates(rrf_hits.clone(), adj_hits, top_k);
+        let check = verify_pruned_pool_axioms(&rrf_hits, &pruned, top_k);
+        prop_assert!(check.is_ok(), "Pruning axiom violation: {:?}", check.err());
+    }
+
+    /// **Theorem 6c (Universal Speculative Jaccard Metric Axioms):**
+    /// `∀ a, b ∈ String`: `0 ≤ J(a, b) ≤ 1`, `J(a, b) = J(b, a)`, and `J(a, a) = 1`.
+    #[test]
+    fn theorem_6c_universal_jaccard_axioms(
+        a in "[A-Za-z0-9 ]{0,120}",
+        b in "[A-Za-z0-9 ]{0,120}",
+    ) {
+        let check = verify_jaccard_axioms(&a, &b);
+        prop_assert!(check.is_ok(), "Jaccard axiom violation: {:?}", check.err());
+    }
 }

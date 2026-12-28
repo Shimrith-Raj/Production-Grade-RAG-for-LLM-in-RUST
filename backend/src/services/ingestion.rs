@@ -1,6 +1,7 @@
 use crate::models::{ByokConfig, DocumentInfo, IngestionJob, JobStatus, QdrantOverride};
 use crate::services::embedding::EmbeddingService;
 use crate::services::llm_provider::LlmProviderClient;
+use crate::services::orchestrator::RetrievalCache;
 use crate::services::pdf_parser::{build_parsed_document, extract_pages_from_bytes, extract_pages_from_path};
 use crate::services::sparse::encode_document_sparse;
 use crate::services::vector_store::VectorStoreService;
@@ -23,6 +24,7 @@ pub struct IngestionService {
     chunk_size: usize,
     chunk_overlap: usize,
     jobs: Arc<RwLock<HashMap<String, IngestionJob>>>,
+    cache: RetrievalCache,
 }
 
 impl IngestionService {
@@ -32,6 +34,7 @@ impl IngestionService {
         llm: LlmProviderClient,
         chunk_size: usize,
         chunk_overlap: usize,
+        cache: RetrievalCache,
     ) -> Self {
         Self {
             embeddings,
@@ -40,6 +43,7 @@ impl IngestionService {
             chunk_size,
             chunk_overlap,
             jobs: Arc::new(RwLock::new(HashMap::new())),
+            cache,
         }
     }
 
@@ -249,6 +253,7 @@ impl IngestionService {
             llm_enriched: enriched,
         };
         self.vector_store.register_document(doc_info.clone()).await?;
+        self.cache.write().await.clear();
 
         self.update_job(job_id, |j| {
             j.status = JobStatus::Completed;
@@ -349,6 +354,7 @@ impl IngestionService {
             llm_enriched: false,
         };
         self.vector_store.register_document(doc_info.clone()).await?;
+        self.cache.write().await.clear();
         info!(
             total_elapsed_s = format!("{:.1}", t0.elapsed().as_secs_f64()),
             "Document fully indexed into Qdrant!"

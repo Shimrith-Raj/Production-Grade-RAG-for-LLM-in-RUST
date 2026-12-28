@@ -121,6 +121,7 @@ pub async fn delete_document(
         })?;
 
     if removed {
+        state.orchestrator.invalidate_cache().await;
         Ok(Json(json!({ "deleted": true, "doc_id": doc_id })))
     } else {
         Err((

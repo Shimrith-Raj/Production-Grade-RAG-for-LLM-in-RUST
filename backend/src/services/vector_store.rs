@@ -289,14 +289,16 @@ impl VectorStoreService {
         Ok(hits)
     }
 
-    /// Fetch neighboring `prev_chunk_id` and `next_chunk_id` chunks for each RRF hit,
+    /// Fetch neighboring `prev_chunk_id` and `next_chunk_id` chunks for the top RRF hits,
     /// deduplicating against chunks already retrieved.
     pub async fn fetch_adjacent_chunks(
         &self,
         rrf_hits: &[CandidateChunk],
         override_cfg: Option<&QdrantOverride>,
     ) -> Result<Vec<CandidateChunk>> {
-        let neighbor_ids = collect_missing_neighbor_ids(rrf_hits);
+        // Expand neighbors from top 3 highest-ranked RRF hits to preserve context
+        // without flooding the cross-encoder reranker with low-rank neighbors.
+        let neighbor_ids = collect_missing_neighbor_ids_limited(rrf_hits, 3);
 
         if neighbor_ids.is_empty() {
             return Ok(Vec::new());
@@ -367,11 +369,20 @@ impl VectorStoreService {
 /// Collect unique `prev_chunk_id` and `next_chunk_id` identifiers referenced by `rrf_hits`
 /// that are not already present in `rrf_hits`.
 pub fn collect_missing_neighbor_ids(rrf_hits: &[CandidateChunk]) -> Vec<String> {
+    collect_missing_neighbor_ids_limited(rrf_hits, rrf_hits.len())
+}
+
+/// Collect unique missing `prev_chunk_id` and `next_chunk_id` identifiers from the first
+/// `max_seed_hits` RRF hits, ensuring disjointness against ALL `rrf_hits`.
+pub fn collect_missing_neighbor_ids_limited(
+    rrf_hits: &[CandidateChunk],
+    max_seed_hits: usize,
+) -> Vec<String> {
     let seen_ids: HashSet<String> = rrf_hits.iter().map(|c| c.chunk_id.clone()).collect();
     let mut neighbor_ids: Vec<String> = Vec::new();
     let mut queued: HashSet<String> = HashSet::new();
 
-    for hit in rrf_hits {
+    for hit in rrf_hits.iter().take(max_seed_hits) {
         for maybe_id in [&hit.prev_chunk_id, &hit.next_chunk_id] {
             if let Some(nid) = maybe_id {
                 if !nid.is_empty() && !seen_ids.contains(nid) && queued.insert(nid.clone()) {

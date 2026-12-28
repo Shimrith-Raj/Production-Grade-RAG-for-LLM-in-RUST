@@ -149,3 +149,90 @@ export async function runChat(
   });
   return handleJson<ChatApiResponse>(res);
 }
+
+export interface ChatStreamHandlers {
+  onTrace: (meta: { provider: string; model: string; trace: PipelineTrace }) => void;
+  onDelta: (token: string) => void;
+  onDone: (final: { trace?: PipelineTrace; total_duration_ms: number; generation_ms: number }) => void;
+  onError: (message: string) => void;
+}
+
+export async function runChatStream(
+  query: string,
+  history: { role: string; content: string }[],
+  docIds: string[],
+  settings: AppSettings,
+  handlers: ChatStreamHandlers
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/chat/stream`, {
+    method: "POST",
+    headers: buildHeaders(settings, true),
+    body: JSON.stringify({
+      query,
+      history,
+      top_k: settings.topK,
+      doc_ids: docIds,
+      orchestrator_mode: settings.orchestratorMode,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    let msg = `Request failed (${res.status})`;
+    try {
+      const parsed = JSON.parse(text) as { error?: string };
+      if (parsed?.error) msg = parsed.error;
+    } catch {
+      if (text) msg = text.slice(0, 200);
+    }
+    throw new Error(msg);
+  }
+
+  if (!res.body) {
+    throw new Error("Streaming response body unavailable.");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIndex: number;
+    while ((sepIndex = buffer.indexOf("\n\n")) !== -1) {
+      const rawEvent = buffer.slice(0, sepIndex);
+      buffer = buffer.slice(sepIndex + 2);
+
+      let eventType = "message";
+      const dataLines: string[] = [];
+      for (const rawLine of rawEvent.split("\n")) {
+        const line = rawLine.trimEnd();
+        if (line.startsWith("event:")) {
+          eventType = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+      const dataStr = dataLines.join("\n");
+      if (!dataStr) continue;
+
+      try {
+        const parsed = JSON.parse(dataStr);
+        if (eventType === "trace") {
+          handlers.onTrace(parsed);
+        } else if (eventType === "delta" && typeof parsed.token === "string") {
+          handlers.onDelta(parsed.token);
+        } else if (eventType === "done") {
+          handlers.onDone(parsed);
+        } else if (eventType === "error") {
+          handlers.onError(parsed.error || "Stream error");
+        }
+      } catch {
+        // ignore malformed chunk
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ use crate::config::AppConfig;
 use crate::services::embedding::EmbeddingService;
 use crate::services::ingestion::IngestionService;
 use crate::services::llm_provider::LlmProviderClient;
-use crate::services::orchestrator::OrchestratorService;
+use crate::services::orchestrator::{new_retrieval_cache, OrchestratorService};
 use crate::services::reranker::RerankerService;
 use crate::services::vector_store::VectorStoreService;
 use anyhow::Result;
@@ -31,18 +31,21 @@ impl AppState {
             config.registry_path(),
         )?;
         let llm = LlmProviderClient::new();
+        let cache = new_retrieval_cache();
         let ingestion = IngestionService::new(
             embeddings.clone(),
             vector_store.clone(),
             llm.clone(),
             config.chunk_size,
             config.chunk_overlap,
+            cache.clone(),
         );
         let orchestrator = OrchestratorService::new(
             embeddings.clone(),
             reranker.clone(),
             vector_store.clone(),
             llm,
+            cache,
         );
 
         Ok(Self {

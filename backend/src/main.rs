@@ -35,6 +35,22 @@ async fn main() -> anyhow::Result<()> {
         tracing::warn!(error = %err, "Qdrant not reachable at boot; will retry per request");
     }
 
+    // Warm up both ONNX models in the background so the first user query incurs zero cold-load delay
+    let warmup_embeddings = state.embeddings.clone();
+    let warmup_reranker = state.reranker.clone();
+    tokio::spawn(async move {
+        let t0 = std::time::Instant::now();
+        info!("Starting background ONNX model warmup (BAAI/bge-small-en-v1.5 + BAAI/bge-reranker-base)");
+        let (e_res, r_res) = tokio::join!(warmup_embeddings.warmup(), warmup_reranker.warmup());
+        if let Err(err) = e_res {
+            tracing::warn!(error = %err, "Dense embedding warmup failed");
+        }
+        if let Err(err) = r_res {
+            tracing::warn!(error = %err, "Cross-encoder reranker warmup failed");
+        }
+        info!(elapsed_ms = format!("{:.1}", t0.elapsed().as_secs_f64() * 1000.0), "Warmup complete");
+    });
+
     let cors = CorsLayer::new()
         .allow_origin(cors_origins)
         .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
@@ -62,6 +78,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/rerank", post(embed_rerank::rerank_documents))
         .route("/api/retrieve", post(chat::retrieve))
         .route("/api/chat", post(chat::chat))
+        .route("/api/chat/stream", post(chat::chat_stream))
         .layer(DefaultBodyLimit::max(100 * 1024 * 1024)) // 100 MB PDF limit
         .layer(TraceLayer::new_for_http())
         .layer(cors)

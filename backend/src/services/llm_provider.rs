@@ -1,8 +1,10 @@
 use crate::models::{ByokConfig, ChatMessageInput};
 use anyhow::{anyhow, Context, Result};
+use futures_util::StreamExt;
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::time::Duration;
+use tokio::sync::mpsc;
 
 #[derive(Debug, Clone)]
 pub enum ToolDecision {
@@ -105,6 +107,51 @@ impl LlmProviderClient {
             "anthropic" => self.anthropic_complete(cfg, api_key, system_prompt, history, &augmented_user).await,
             _ => self.openai_complete(cfg, api_key, system_prompt, history, &augmented_user).await,
         }
+    }
+
+    /// Stream grounded answer token deltas live via provider SSE endpoints.
+    pub fn generate_grounded_answer_stream(
+        &self,
+        cfg: ByokConfig,
+        system_prompt: String,
+        history: Vec<ChatMessageInput>,
+        user_query: String,
+        context_block: String,
+    ) -> mpsc::Receiver<Result<String>> {
+        let (tx, rx) = mpsc::channel(64);
+        let http = self.http.clone();
+
+        tokio::spawn(async move {
+            let api_key = match cfg
+                .api_key
+                .as_deref()
+                .filter(|k| !k.trim().is_empty())
+                .map(|s| s.to_string())
+            {
+                Some(k) => k,
+                None => {
+                    let _ = tx.send(Err(anyhow!("Missing LLM API key."))).await;
+                    return;
+                }
+            };
+
+            let augmented_user = format!(
+                "User Question:\n{}\n\nRetrieved Knowledge Base Context (use inline citations like [1], [2]):\n{}",
+                user_query, context_block
+            );
+
+            let res = match cfg.provider.to_lowercase().as_str() {
+                "gemini" => stream_gemini(&http, &cfg, &api_key, &system_prompt, &history, &augmented_user, &tx).await,
+                "anthropic" => stream_anthropic(&http, &cfg, &api_key, &system_prompt, &history, &augmented_user, &tx).await,
+                _ => stream_openai_compat(&http, &cfg, &api_key, &system_prompt, &history, &augmented_user, &tx).await,
+            };
+
+            if let Err(err) = res {
+                let _ = tx.send(Err(err)).await;
+            }
+        });
+
+        rx
     }
 
     /// Optional short enrichment helper for PDF ingestion when "LLM-Enriched Metadata" is enabled.
@@ -528,4 +575,197 @@ fn extract_error_msg(val: &Value) -> String {
         .and_then(|e| e.get("message").or(Some(e)))
         .and_then(|m| m.as_str().map(|s| s.to_string()).or_else(|| Some(m.to_string())))
         .unwrap_or_else(|| val.to_string())
+}
+
+async fn stream_openai_compat(
+    http: &Client,
+    cfg: &ByokConfig,
+    api_key: &str,
+    system_prompt: &str,
+    history: &[ChatMessageInput],
+    user_content: &str,
+    tx: &mpsc::Sender<Result<String>>,
+) -> Result<()> {
+    let mut messages = vec![json!({ "role": "system", "content": system_prompt })];
+    for h in history.iter().rev().take(6).rev() {
+        messages.push(json!({ "role": h.role, "content": h.content }));
+    }
+    messages.push(json!({ "role": "user", "content": user_content }));
+
+    let body = json!({
+        "model": cfg.model,
+        "messages": messages,
+        "temperature": 0.2,
+        "stream": true,
+    });
+
+    let endpoint = LlmProviderClient::openai_compat_endpoint(cfg);
+    let resp = http
+        .post(&endpoint)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .context("Failed to connect to OpenAI-compatible stream")?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(anyhow!("LLM stream error ({}): {}", status, text));
+    }
+
+    let mut byte_stream = resp.bytes_stream();
+    let mut buffer = String::new();
+    while let Some(chunk) = byte_stream.next().await {
+        let bytes = chunk.context("Stream read error")?;
+        buffer.push_str(&String::from_utf8_lossy(&bytes));
+        while let Some(newline_pos) = buffer.find('\n') {
+            let line = buffer[..newline_pos].trim().to_string();
+            buffer.drain(..=newline_pos);
+            if let Some(payload) = line.strip_prefix("data:") {
+                let data = payload.trim();
+                if data == "[DONE]" {
+                    return Ok(());
+                }
+                if let Ok(val) = serde_json::from_str::<Value>(data) {
+                    if let Some(token) = val["choices"][0]["delta"]["content"].as_str() {
+                        if !token.is_empty() && tx.send(Ok(token.to_string())).await.is_err() {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn stream_gemini(
+    http: &Client,
+    cfg: &ByokConfig,
+    api_key: &str,
+    system_prompt: &str,
+    history: &[ChatMessageInput],
+    user_content: &str,
+    tx: &mpsc::Sender<Result<String>>,
+) -> Result<()> {
+    let url = format!(
+        "https://generativelanguage.googleapis.com/v1beta/models/{}:streamGenerateContent?alt=sse&key={}",
+        cfg.model, api_key
+    );
+
+    let mut contents = Vec::new();
+    for h in history.iter().rev().take(6).rev() {
+        let role = if h.role == "assistant" { "model" } else { "user" };
+        contents.push(json!({ "role": role, "parts": [{ "text": h.content }] }));
+    }
+    contents.push(json!({ "role": "user", "parts": [{ "text": user_content }] }));
+
+    let body = json!({
+        "system_instruction": { "parts": [{ "text": system_prompt }] },
+        "contents": contents,
+        "generationConfig": { "temperature": 0.2 }
+    });
+
+    let resp = http
+        .post(&url)
+        .json(&body)
+        .send()
+        .await
+        .context("Failed to connect to Gemini stream")?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(anyhow!("Gemini stream error ({}): {}", status, text));
+    }
+
+    let mut byte_stream = resp.bytes_stream();
+    let mut buffer = String::new();
+    while let Some(chunk) = byte_stream.next().await {
+        let bytes = chunk.context("Stream read error")?;
+        buffer.push_str(&String::from_utf8_lossy(&bytes));
+        while let Some(newline_pos) = buffer.find('\n') {
+            let line = buffer[..newline_pos].trim().to_string();
+            buffer.drain(..=newline_pos);
+            if let Some(payload) = line.strip_prefix("data:") {
+                let data = payload.trim();
+                if let Ok(val) = serde_json::from_str::<Value>(data) {
+                    if let Some(parts) = val["candidates"][0]["content"]["parts"].as_array() {
+                        for p in parts {
+                            if let Some(token) = p.get("text").and_then(|t| t.as_str()) {
+                                if !token.is_empty() && tx.send(Ok(token.to_string())).await.is_err() {
+                                    return Ok(());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn stream_anthropic(
+    http: &Client,
+    cfg: &ByokConfig,
+    api_key: &str,
+    system_prompt: &str,
+    history: &[ChatMessageInput],
+    user_content: &str,
+    tx: &mpsc::Sender<Result<String>>,
+) -> Result<()> {
+    let mut messages = Vec::new();
+    for h in history.iter().rev().take(6).rev() {
+        messages.push(json!({ "role": h.role, "content": h.content }));
+    }
+    messages.push(json!({ "role": "user", "content": user_content }));
+
+    let body = json!({
+        "model": cfg.model,
+        "max_tokens": 1200,
+        "system": system_prompt,
+        "messages": messages,
+        "stream": true,
+    });
+
+    let resp = http
+        .post("https://api.anthropic.com/v1/messages")
+        .header("x-api-key", api_key)
+        .header("anthropic-version", "2023-06-01")
+        .json(&body)
+        .send()
+        .await
+        .context("Failed to connect to Anthropic stream")?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(anyhow!("Anthropic stream error ({}): {}", status, text));
+    }
+
+    let mut byte_stream = resp.bytes_stream();
+    let mut buffer = String::new();
+    while let Some(chunk) = byte_stream.next().await {
+        let bytes = chunk.context("Stream read error")?;
+        buffer.push_str(&String::from_utf8_lossy(&bytes));
+        while let Some(newline_pos) = buffer.find('\n') {
+            let line = buffer[..newline_pos].trim().to_string();
+            buffer.drain(..=newline_pos);
+            if let Some(payload) = line.strip_prefix("data:") {
+                let data = payload.trim();
+                if let Ok(val) = serde_json::from_str::<Value>(data) {
+                    if val["type"].as_str() == Some("content_block_delta") {
+                        if let Some(token) = val["delta"]["text"].as_str() {
+                            if !token.is_empty() && tx.send(Ok(token.to_string())).await.is_err() {
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }
