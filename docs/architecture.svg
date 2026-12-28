@@ -1,0 +1,435 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 980" width="1600" height="980" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <!-- Subtle obsidian canvas gradient -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b"/>
+      <stop offset="50%" stop-color="#0b0c10"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+
+    <!-- Subtle dot grid pattern -->
+    <pattern id="dotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1f2026"/>
+    </pattern>
+
+    <!-- Card surface gradients -->
+    <linearGradient id="cardDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17181d"/>
+      <stop offset="100%" stop-color="#111115"/>
+    </linearGradient>
+
+    <linearGradient id="cardRust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a150a"/>
+      <stop offset="100%" stop-color="#141114"/>
+    </linearGradient>
+
+    <linearGradient id="cardCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b2229"/>
+      <stop offset="100%" stop-color="#101318"/>
+    </linearGradient>
+
+    <linearGradient id="cardEmerald" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a231b"/>
+      <stop offset="100%" stop-color="#101415"/>
+    </linearGradient>
+
+    <linearGradient id="cardViolet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d142f"/>
+      <stop offset="100%" stop-color="#111118"/>
+    </linearGradient>
+
+    <linearGradient id="cardAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#291d08"/>
+      <stop offset="100%" stop-color="#141210"/>
+    </linearGradient>
+
+    <!-- Qdrant cylinder gradients -->
+    <linearGradient id="qdrantBody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1a1222"/>
+      <stop offset="35%" stop-color="#28162c"/>
+      <stop offset="70%" stop-color="#1d1427"/>
+      <stop offset="100%" stop-color="#130e19"/>
+    </linearGradient>
+    <linearGradient id="qdrantTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b1d3d"/>
+      <stop offset="100%" stop-color="#23142a"/>
+    </linearGradient>
+
+    <!-- Accent glow filter -->
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arrZinc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a"/>
+    </marker>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arrOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1600" height="980" fill="url(#bgGrad)"/>
+  <rect width="1600" height="980" fill="url(#dotGrid)"/>
+
+  <!-- Subtle corner ambient glows -->
+  <ellipse cx="220" cy="140" rx="340" ry="180" fill="#22d3ee" opacity="0.035"/>
+  <ellipse cx="1320" cy="460" rx="320" ry="220" fill="#f43f5e" opacity="0.045"/>
+  <ellipse cx="820" cy="820" rx="380" ry="160" fill="#8b5cf6" opacity="0.04"/>
+
+  <!-- ================= HEADER BAR ================= -->
+  <g transform="translate(32, 22)">
+    <!-- Brand Mark -->
+    <rect x="0" y="6" width="44" height="44" rx="11" fill="url(#cardCyan)" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M13 28 L22 17 L31 28 L22 39 Z" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="22" cy="28" r="3.2" fill="#34d399"/>
+
+    <text x="58" y="26" fill="#f4f4f5" font-size="22" font-weight="700" letter-spacing="-0.4">VectorForge RAG</text>
+    <text x="58" y="47" fill="#a1a1aa" font-size="13" font-family="ui-monospace, JetBrains Mono, monospace">Pure Rust Production-Grade Hybrid RAG Architecture · BYOK Multi-LLM · Verified with Formal Proofs</text>
+
+    <!-- Tech Pills -->
+    <g transform="translate(960, 14)" font-family="ui-monospace, JetBrains Mono, monospace" font-size="11.5" font-weight="600">
+      <rect x="0" y="0" width="128" height="30" rx="15" fill="#2a150a" stroke="#f97316" stroke-opacity="0.5"/>
+      <circle cx="15" cy="15" r="4" fill="#fb923c"/>
+      <text x="27" y="19" fill="#fdba74">Rust · Axum</text>
+
+      <rect x="140" y="0" width="136" height="30" rx="15" fill="#251226" stroke="#f43f5e" stroke-opacity="0.5"/>
+      <circle cx="155" cy="15" r="4" fill="#fb7185"/>
+      <text x="167" y="19" fill="#fda4af">Qdrant RRF</text>
+
+      <rect x="288" y="0" width="144" height="30" rx="15" fill="#0b2229" stroke="#22d3ee" stroke-opacity="0.5"/>
+      <circle cx="303" cy="15" r="4" fill="#22d3ee"/>
+      <text x="315" y="19" fill="#67e8f9">fastembed-rs</text>
+
+      <rect x="444" y="0" width="132" height="30" rx="15" fill="#1d142f" stroke="#a78bfa" stroke-opacity="0.5"/>
+      <circle cx="459" cy="15" r="4" fill="#a78bfa"/>
+      <text x="471" y="19" fill="#c4b5fd">Next.js 15</text>
+    </g>
+  </g>
+
+  <!-- ================= LANE 1: INGESTION PIPELINE ================= -->
+  <rect x="32" y="96" width="1536" height="350" rx="16" fill="#0e0f13" fill-opacity="0.72" stroke="#27272a" stroke-width="1.5" stroke-dasharray="7 6"/>
+  <rect x="52" y="110" width="210" height="26" rx="6" fill="#18181f" stroke="#27272a"/>
+  <circle cx="66" cy="123" r="4" fill="#22d3ee"/>
+  <text x="78" y="127" fill="#e4e4e7" font-size="11.5" font-weight="700" letter-spacing="1.2">INGESTION PIPELINE</text>
+
+  <!-- Node: Knowledge Base / PDF Upload -->
+  <g transform="translate(56, 200)">
+    <rect width="170" height="114" rx="12" fill="url(#cardDark)" stroke="#3f3f46" stroke-width="1.2"/>
+    <rect x="64" y="15" width="42" height="30" rx="5" fill="#0b2229" stroke="#22d3ee" stroke-opacity="0.6"/>
+    <path d="M74 25 h22 M74 31 h16 M74 37 h10" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="85" y="68" fill="#f4f4f5" font-size="13.5" font-weight="600" text-anchor="middle">Knowledge Base</text>
+    <text x="85" y="86" fill="#a1a1aa" font-size="11" text-anchor="middle">PDF Drag &amp; Drop Upload</text>
+    <text x="85" y="102" fill="#22d3ee" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">RAG policy file.pdf</text>
+  </g>
+
+  <!-- Node: Extraction (pdf-extract) -->
+  <g transform="translate(268, 200)">
+    <rect width="152" height="114" rx="12" fill="url(#cardDark)" stroke="#3f3f46" stroke-width="1.2"/>
+    <rect x="52" y="14" width="48" height="30" rx="6" fill="#2a150a" stroke="#f97316" stroke-opacity="0.5"/>
+    <path d="M67 21 h14 l5 5 v12 h-19 z" fill="none" stroke="#fdba74" stroke-width="1.6"/>
+    <path d="M71 29 h10 M71 34 h7" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="76" y="68" fill="#f4f4f5" font-size="13.5" font-weight="600" text-anchor="middle">Extraction</text>
+    <text x="76" y="86" fill="#fdba74" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">pdf-extract (Rust)</text>
+    <text x="76" y="102" fill="#71717a" font-size="10" text-anchor="middle">1,064 pages · 3.24s</text>
+  </g>
+
+  <!-- Node: Section-Aware Chunking -->
+  <g transform="translate(462, 186)">
+    <rect width="170" height="142" rx="12" fill="url(#cardDark)" stroke="#3f3f46" stroke-width="1.2"/>
+    <!-- Mini linked chunk graph icon -->
+    <rect x="33" y="18" width="26" height="22" rx="4" fill="#112620" stroke="#34d399" stroke-width="1.3"/>
+    <rect x="72" y="18" width="26" height="22" rx="4" fill="#112620" stroke="#34d399" stroke-width="1.3"/>
+    <rect x="111" y="18" width="26" height="22" rx="4" fill="#112620" stroke="#34d399" stroke-width="1.3"/>
+    <path d="M59 29 h13 M98 29 h13" stroke="#34d399" stroke-width="1.6"/>
+    <text x="85" y="66" fill="#f4f4f5" font-size="13.5" font-weight="600" text-anchor="middle">Section Chunking</text>
+    <text x="85" y="85" fill="#a1a1aa" font-size="10.5" text-anchor="middle">Heading Detection</text>
+    <text x="85" y="102" fill="#34d399" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">prev_id ↔ next_id</text>
+    <text x="85" y="118" fill="#71717a" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">UUIDv5 · 4,661 chunks</text>
+    <text x="85" y="132" fill="#52525b" font-size="9.5" text-anchor="middle">Theorem 2: Path Graph Pₙ</text>
+  </g>
+
+  <!-- Branch 1: Generate Metadata -->
+  <g transform="translate(698, 124)">
+    <rect width="194" height="82" rx="11" fill="url(#cardViolet)" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="97" y="29" fill="#f4f4f5" font-size="13" font-weight="600" text-anchor="middle">Generate Metadata</text>
+    <text x="97" y="48" fill="#c4b5fd" font-size="10.5" text-anchor="middle">Structural + TF Keywords</text>
+    <text x="97" y="65" fill="#71717a" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">+ optional BYOK LLM</text>
+  </g>
+  <!-- Output Pill: JSON Metadata -->
+  <g transform="translate(936, 139)">
+    <rect width="142" height="52" rx="10" fill="#13131a" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="20" y="31" fill="#c4b5fd" font-size="15" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700">{i}</text>
+    <text x="52" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600">JSON</text>
+    <text x="52" y="39" fill="#a1a1aa" font-size="11">Metadata</text>
+  </g>
+
+  <!-- Branch 2: Pure Rust BM25 / TF-IDF (Ingestion) -->
+  <g transform="translate(698, 228)">
+    <rect width="194" height="82" rx="11" fill="url(#cardEmerald)" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="97" y="29" fill="#f4f4f5" font-size="13" font-weight="600" text-anchor="middle">BM25 / TF-IDF</text>
+    <text x="97" y="48" fill="#6ee7b7" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">Pure Rust · FNV-1a</text>
+    <text x="97" y="65" fill="#71717a" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">k1=1.2 · b=0.75 · &lt;2²⁴</text>
+  </g>
+  <!-- Output Pill: Sparse Vector -->
+  <g transform="translate(936, 243)">
+    <rect width="142" height="52" rx="10" fill="#111715" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="15" y="31" fill="#34d399" font-size="12.5" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700">[0.8, …]</text>
+    <text x="80" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600">Sparse</text>
+    <text x="80" y="39" fill="#a1a1aa" font-size="11">Vector</text>
+  </g>
+
+  <!-- Output Pill: Dense Vector (Ingestion) -->
+  <g transform="translate(936, 336)">
+    <rect width="142" height="52" rx="10" fill="#101518" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="15" y="31" fill="#22d3ee" font-size="12.5" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700">[f32;384]</text>
+    <text x="90" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600">Dense</text>
+    <text x="90" y="39" fill="#a1a1aa" font-size="11">Vector</text>
+  </g>
+
+  <!-- Ingestion Connectors -->
+  <line x1="226" y1="257" x2="262" y2="257" stroke="#71717a" stroke-width="1.8" marker-end="url(#arrZinc)"/>
+  <line x1="420" y1="257" x2="456" y2="257" stroke="#71717a" stroke-width="1.8" marker-end="url(#arrZinc)"/>
+
+  <!-- Chunk fan-out to 3 branches -->
+  <path d="M632 232 C664 232, 660 165, 692 165" fill="none" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrViolet)"/>
+  <line x1="632" y1="269" x2="692" y2="269" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrEmerald)"/>
+  <path d="M632 302 C658 302, 646 436, 682 436" fill="none" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <text x="642" y="388" fill="#67e8f9" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace">Chunk</text>
+
+  <!-- Branch outputs to pills -->
+  <line x1="892" y1="165" x2="930" y2="165" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrViolet)"/>
+  <line x1="892" y1="269" x2="930" y2="269" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrEmerald)"/>
+
+  <!-- Shared fastembed-rs Dense up to Ingestion Dense Pill -->
+  <path d="M892 426 C916 426, 912 362, 930 362" fill="none" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+
+  <!-- Merge 3 pills into Store Point -> Qdrant -->
+  <path d="M1078 165 C1122 165, 1110 269, 1146 269" fill="none" stroke="#a78bfa" stroke-width="1.6"/>
+  <line x1="1078" y1="269" x2="1146" y2="269" stroke="#34d399" stroke-width="1.6"/>
+  <path d="M1078 362 C1122 362, 1110 269, 1146 269" fill="none" stroke="#22d3ee" stroke-width="1.6"/>
+  <circle cx="1148" cy="269" r="5" fill="#fb7185" filter="url(#softGlow)"/>
+  <path d="M1153 269 L1266 269 Q1302 269 1302 305 L1302 362" fill="none" stroke="#fb7185" stroke-width="2" marker-end="url(#arrRose)"/>
+  <rect x="1174" y="242" width="110" height="22" rx="6" fill="#251226" stroke="#f43f5e" stroke-opacity="0.4"/>
+  <text x="1229" y="257" fill="#fda4af" font-size="10.5" font-weight="600" text-anchor="middle">Store Point</text>
+
+  <!-- ================= LANE 2: RETRIEVAL + GENERATION ================= -->
+  <rect x="32" y="468" width="1536" height="418" rx="16" fill="#0e0f13" fill-opacity="0.72" stroke="#27272a" stroke-width="1.5" stroke-dasharray="7 6"/>
+  <rect x="52" y="482" width="248" height="26" rx="6" fill="#18181f" stroke="#27272a"/>
+  <circle cx="66" cy="495" r="4" fill="#a78bfa"/>
+  <text x="78" y="499" fill="#e4e4e7" font-size="11.5" font-weight="700" letter-spacing="1.2">RETRIEVAL + GENERATION</text>
+
+  <!-- ================= SHARED BRIDGE: FASTEMBED-RS DENSE EMBEDDING ================= -->
+  <g transform="translate(688, 404)">
+    <rect width="204" height="104" rx="14" fill="url(#cardRust)" stroke="#f97316" stroke-opacity="0.75" stroke-width="1.6"/>
+    <rect x="12" y="10" width="90" height="19" rx="5" fill="#431d0c" stroke="#fb923c" stroke-opacity="0.5"/>
+    <text x="57" y="23" fill="#fdba74" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700" text-anchor="middle">RUST · ONNX</text>
+    <text x="184" y="23" fill="#a1a1aa" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="end">fastembed</text>
+    <text x="102" y="52" fill="#f4f4f5" font-size="13.5" font-weight="700" text-anchor="middle">Dense Embedding</text>
+    <text x="102" y="71" fill="#67e8f9" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">BAAI/bge-small-en-v1.5</text>
+    <text x="102" y="90" fill="#a1a1aa" font-size="10" text-anchor="middle">384-dim · Unit Sphere S³⁸³</text>
+  </g>
+
+  <!-- ================= SHARED BRIDGE: QDRANT VECTOR STORE CYLINDER ================= -->
+  <g transform="translate(1192, 368)">
+    <!-- Cylinder shadow -->
+    <ellipse cx="110" cy="176" rx="108" ry="18" fill="#000000" opacity="0.45"/>
+    <!-- Cylinder body -->
+    <path d="M0 32 L0 156 A110 26 0 0 0 220 156 L220 32 Z" fill="url(#qdrantBody)" stroke="#f43f5e" stroke-opacity="0.65" stroke-width="1.6"/>
+    <!-- Cylinder top -->
+    <ellipse cx="110" cy="32" rx="110" ry="26" fill="url(#qdrantTop)" stroke="#fb7185" stroke-opacity="0.7" stroke-width="1.6"/>
+    <!-- Inner subtle ring -->
+    <ellipse cx="110" cy="32" rx="84" ry="17" fill="none" stroke="#f43f5e" stroke-opacity="0.22" stroke-width="1"/>
+    <!-- Text -->
+    <text x="110" y="84" fill="#f4f4f5" font-size="16" font-weight="700" text-anchor="middle">Vector Store</text>
+    <rect x="46" y="96" width="128" height="24" rx="12" fill="#3a1222" stroke="#fb7185" stroke-opacity="0.5"/>
+    <text x="110" y="112" fill="#fecdd3" font-size="12" font-weight="700" text-anchor="middle">Qdrant v1.21</text>
+    <text x="110" y="138" fill="#d4d4d8" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">dense: Cosine (384)</text>
+    <text x="110" y="153" fill="#6ee7b7" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">sparse: Modifier::Idf</text>
+  </g>
+
+  <!-- Node: Users / Next.js Studio UI -->
+  <g transform="translate(56, 566)">
+    <rect width="170" height="122" rx="12" fill="url(#cardDark)" stroke="#3f3f46" stroke-width="1.2"/>
+    <!-- User glyph -->
+    <circle cx="85" cy="30" r="10" fill="none" stroke="#67e8f9" stroke-width="1.8"/>
+    <path d="M67 52 C67 42, 103 42, 103 52" fill="none" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="85" y="75" fill="#f4f4f5" font-size="13.5" font-weight="600" text-anchor="middle">Users · Studio UI</text>
+    <text x="85" y="93" fill="#a1a1aa" font-size="10.5" text-anchor="middle">Chat + Citations [1][2]</text>
+    <text x="85" y="109" fill="#22d3ee" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">Pipeline Inspector</text>
+  </g>
+
+  <!-- Node: Rust Axum Orchestrator -->
+  <g transform="translate(274, 562)">
+    <rect width="176" height="130" rx="12" fill="url(#cardRust)" stroke="#f97316" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="88" y="34" fill="#fdba74" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700" letter-spacing="0.8" text-anchor="middle">AXUM API · :8000</text>
+    <text x="88" y="61" fill="#f4f4f5" font-size="14.5" font-weight="700" text-anchor="middle">Orchestrator</text>
+    <text x="88" y="82" fill="#a1a1aa" font-size="10.5" text-anchor="middle">Agentic Tool Calling</text>
+    <text x="88" y="99" fill="#a1a1aa" font-size="10.5" text-anchor="middle">or Always Retrieve</text>
+    <text x="88" y="117" fill="#34d399" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">+ Sandbox (No Key)</text>
+  </g>
+
+  <!-- Node: BYOK LLM -->
+  <g transform="translate(262, 744)">
+    <rect width="200" height="106" rx="12" fill="url(#cardViolet)" stroke="#a78bfa" stroke-opacity="0.65" stroke-width="1.3"/>
+    <text x="100" y="30" fill="#f4f4f5" font-size="14" font-weight="700" text-anchor="middle">BYOK LLM</text>
+    <text x="100" y="51" fill="#c4b5fd" font-size="10.5" text-anchor="middle">OpenAI · Gemini · Anthropic</text>
+    <text x="100" y="67" fill="#c4b5fd" font-size="10.5" text-anchor="middle">Groq · OpenRouter · Custom</text>
+    <rect x="26" y="77" width="148" height="20" rx="5" fill="#181026" stroke="#a78bfa" stroke-opacity="0.35"/>
+    <text x="100" y="91" fill="#34d399" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">Headers Only · Zero Storage</text>
+  </g>
+
+  <!-- Node: Tool Plugin -->
+  <g transform="translate(494, 580)">
+    <rect width="152" height="94" rx="11" fill="url(#cardCyan)" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="76" y="30" fill="#f4f4f5" font-size="13" font-weight="600" text-anchor="middle">Tool Plugin</text>
+    <text x="76" y="50" fill="#67e8f9" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">search_knowledge</text>
+    <text x="76" y="63" fill="#67e8f9" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">_base(query)</text>
+    <text x="76" y="81" fill="#71717a" font-size="9.5" text-anchor="middle">/api/retrieve · /chat</text>
+  </g>
+
+  <!-- Retrieval Branch: Pure Rust BM25 / TF-IDF -->
+  <g transform="translate(698, 584)">
+    <rect width="194" height="82" rx="11" fill="url(#cardEmerald)" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="97" y="29" fill="#f4f4f5" font-size="13" font-weight="600" text-anchor="middle">BM25 / TF-IDF</text>
+    <text x="97" y="48" fill="#6ee7b7" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">Query Term Weight</text>
+    <text x="97" y="65" fill="#71717a" font-size="10" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">1 + ln(tf) · FNV-1a</text>
+  </g>
+
+  <!-- Output Pill: Sparse Query -->
+  <g transform="translate(936, 599)">
+    <rect width="136" height="52" rx="10" fill="#111715" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="14" y="31" fill="#34d399" font-size="12" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700">[q_s]</text>
+    <text x="64" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600">Sparse</text>
+    <text x="64" y="39" fill="#a1a1aa" font-size="11">Query</text>
+  </g>
+
+  <!-- Output Pill: Dense Query -->
+  <g transform="translate(936, 514)">
+    <rect width="136" height="52" rx="10" fill="#101518" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="14" y="31" fill="#22d3ee" font-size="12" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700">[q_d]</text>
+    <text x="64" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600">Dense</text>
+    <text x="64" y="39" fill="#a1a1aa" font-size="11">Query</text>
+  </g>
+
+  <!-- Node: RRF Fusion -->
+  <g transform="translate(1206, 590)">
+    <rect width="192" height="68" rx="11" fill="url(#cardCyan)" stroke="#22d3ee" stroke-opacity="0.6" stroke-width="1.3"/>
+    <text x="96" y="26" fill="#f4f4f5" font-size="13" font-weight="700" text-anchor="middle">RRF Fusion</text>
+    <text x="96" y="44" fill="#67e8f9" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">Σ 1 / (k + rankᵢ)</text>
+    <text x="96" y="59" fill="#a1a1aa" font-size="9.5" text-anchor="middle">Top (k × 2) Candidates</text>
+  </g>
+
+  <!-- Node: Query Adjacent Chunks -->
+  <g transform="translate(1188, 702)">
+    <rect width="228" height="76" rx="11" fill="url(#cardAmber)" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.3"/>
+    <text x="114" y="26" fill="#f4f4f5" font-size="13" font-weight="700" text-anchor="middle">Query Adjacent Chunks</text>
+    <text x="114" y="45" fill="#fcd34d" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">prev_id / next_id (Disjoint)</text>
+    <text x="114" y="63" fill="#a1a1aa" font-size="9.5" text-anchor="middle">(Top k×2) + Adjacent Pool</text>
+  </g>
+
+  <!-- Node: Cross-Encoder Reranking -->
+  <g transform="translate(814, 748)">
+    <rect width="286" height="102" rx="13" fill="url(#cardRust)" stroke="#f97316" stroke-opacity="0.7" stroke-width="1.5"/>
+    <rect x="14" y="10" width="90" height="19" rx="5" fill="#431d0c" stroke="#fb923c" stroke-opacity="0.5"/>
+    <text x="59" y="23" fill="#fdba74" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" font-weight="700" text-anchor="middle">RUST · ONNX</text>
+    <text x="272" y="23" fill="#a1a1aa" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="end">fastembed</text>
+    <text x="143" y="51" fill="#f4f4f5" font-size="13.5" font-weight="700" text-anchor="middle">Cross-Encoder Reranking</text>
+    <text x="143" y="70" fill="#c4b5fd" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">BAAI/bge-reranker-base</text>
+    <text x="143" y="88" fill="#a1a1aa" font-size="10" text-anchor="middle">Sigmoid σ(x) · 100 → Top k Ranked</text>
+  </g>
+
+  <!-- Output Chip: Top k + JSON Metadata -->
+  <g transform="translate(612, 766)">
+    <rect width="160" height="64" rx="10" fill="#13131a" stroke="#a78bfa" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="80" y="24" fill="#e4e4e7" font-size="11.5" font-weight="600" text-anchor="middle">Top k Chunks</text>
+    <text x="80" y="40" fill="#c4b5fd" font-size="10.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">+ JSON Metadata</text>
+    <text x="80" y="55" fill="#71717a" font-size="9.5" text-anchor="middle">+ Pipeline Trace</text>
+  </g>
+
+  <!-- Retrieval Connectors -->
+  <!-- Users <-> Orchestrator -->
+  <line x1="226" y1="610" x2="268" y2="610" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <text x="247" y="601" fill="#67e8f9" font-size="9.5" text-anchor="middle">Query</text>
+  <line x1="274" y1="646" x2="232" y2="646" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrEmerald)"/>
+  <text x="252" y="661" fill="#6ee7b7" font-size="9.5" text-anchor="middle">Reply</text>
+
+  <!-- Orchestrator <-> BYOK LLM -->
+  <line x1="340" y1="692" x2="340" y2="738" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrViolet)"/>
+  <line x1="384" y1="744" x2="384" y2="698" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrViolet)"/>
+  <text x="415" y="722" fill="#c4b5fd" font-size="9.5" text-anchor="middle">Generation</text>
+
+  <!-- Orchestrator <-> Tool Plugin -->
+  <line x1="450" y1="616" x2="488" y2="616" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <line x1="494" y1="642" x2="456" y2="642" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrViolet)"/>
+
+  <!-- Tool Plugin -> Shared Dense + BM25 -->
+  <path d="M646 604 C668 604, 650 476, 682 476" fill="none" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <text x="646" y="536" fill="#67e8f9" font-size="9.5" font-family="ui-monospace, JetBrains Mono, monospace">Query</text>
+  <line x1="646" y1="625" x2="692" y2="625" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrEmerald)"/>
+
+  <!-- Shared Dense -> Dense Query Pill -->
+  <path d="M892 486 C914 486, 912 540, 930 540" fill="none" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrCyan)"/>
+  <!-- BM25 -> Sparse Query Pill -->
+  <line x1="892" y1="625" x2="930" y2="625" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrEmerald)"/>
+
+  <!-- Merge Dense + Sparse Query -> Qdrant Hybrid Search -->
+  <path d="M1072 540 C1106 540, 1098 584, 1126 584" fill="none" stroke="#22d3ee" stroke-width="1.7"/>
+  <path d="M1072 625 C1106 625, 1098 584, 1126 584" fill="none" stroke="#34d399" stroke-width="1.7"/>
+  <circle cx="1128" cy="584" r="4.5" fill="#fb7185" filter="url(#softGlow)"/>
+  <path d="M1132 584 Q1166 584 1190 520" fill="none" stroke="#fb7185" stroke-width="2" marker-end="url(#arrRose)"/>
+  <rect x="1088" y="486" width="96" height="32" rx="6" fill="#251226" stroke="#f43f5e" stroke-opacity="0.4"/>
+  <text x="1136" y="500" fill="#fda4af" font-size="9.5" font-weight="600" text-anchor="middle">Cosine +</text>
+  <text x="1136" y="512" fill="#fda4af" font-size="9.5" font-weight="600" text-anchor="middle">BM25 / IDF</text>
+
+  <!-- Qdrant -> RRF Fusion -->
+  <line x1="1302" y1="548" x2="1302" y2="584" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrCyan)"/>
+
+  <!-- RRF -> Adjacent Chunks -->
+  <line x1="1302" y1="658" x2="1302" y2="696" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrAmber)"/>
+
+  <!-- Qdrant right loop -> Adjacent Chunks -->
+  <path d="M1412 468 C1510 468, 1510 740, 1422 740" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <rect x="1434" y="592" width="112" height="30" rx="6" fill="#291d08" stroke="#fbbf24" stroke-opacity="0.4"/>
+  <text x="1490" y="606" fill="#fcd34d" font-size="9.5" font-weight="600" text-anchor="middle">Fetch Neighbor</text>
+  <text x="1490" y="617" fill="#a1a1aa" font-size="8.5" font-family="ui-monospace, JetBrains Mono, monospace" text-anchor="middle">GetPoints(ids)</text>
+
+  <!-- Adjacent Pool -> Cross-Encoder Reranker -->
+  <path d="M1188 740 Q1144 740 1144 798 L1106 798" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#arrOrange)"/>
+  <text x="1144" y="726" fill="#fdba74" font-size="9.5" text-anchor="middle">Rerank</text>
+
+  <!-- Reranker -> Top k Chip -> Tool Plugin -->
+  <line x1="814" y1="798" x2="778" y2="798" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrViolet)"/>
+  <path d="M612 798 Q570 798 570 680" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrViolet)"/>
+
+  <!-- ================= FOOTER VERIFICATION STRIP ================= -->
+  <g transform="translate(32, 906)">
+    <rect width="1536" height="50" rx="12" fill="#111115" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="24" cy="25" r="4.5" fill="#34d399"/>
+    <text x="38" y="29" fill="#e4e4e7" font-size="11.5" font-weight="600">Formal Mathematical Proofs (proptest):</text>
+    <text x="278" y="29" fill="#a1a1aa" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace">T1 BM25 Bounds · T2 Path-Graph Pₙ · T3 RRF &amp; σ(x) · T4 Disjoint Neighbors · T5 BGE S³⁸³ + Soundness Meta-Proofs</text>
+
+    <line x1="1158" y1="12" x2="1158" y2="38" stroke="#27272a"/>
+    <text x="1178" y="29" fill="#67e8f9" font-size="11" font-family="ui-monospace, JetBrains Mono, monospace">100% Pure Rust · Zero Python · Local or Qdrant Cloud</text>
+  </g>
+</svg>

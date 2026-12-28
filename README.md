@@ -2,7 +2,7 @@
 
 An open-source, portfolio-ready **Hybrid RAG Chatbot** implemented with a **100% Pure Rust backend** (`Axum` + `qdrant-client` + Rust `fastembed` + pure Rust BM25/TF-IDF + `pdf-extract`) and a **Next.js dark studio UI** featuring a live **RAG Pipeline Inspector**, **BYOK (Bring Your Own Key)** multi-provider LLM orchestration, drag-and-drop PDF ingestion, and a **formal mathematical proof test suite**.
 
-![VectorForge RAG Architecture](docs/architecture.jpg)
+![VectorForge RAG Architecture](docs/architecture.svg)
 
 ---
 
