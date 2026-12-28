@@ -87,11 +87,44 @@ pub struct StageTiming {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetrievalOptions {
+    #[serde(default = "default_search_mode")]
+    pub search_mode: String, // "hybrid" | "dense" | "sparse"
+    #[serde(default = "default_true")]
+    pub enable_adjacent: bool,
+    #[serde(default = "default_true")]
+    pub enable_rerank: bool,
+    #[serde(default)]
+    pub min_rerank_score: f32, // 0.0..=100.0 normalized threshold
+}
+
+fn default_search_mode() -> String {
+    "hybrid".to_string()
+}
+
+impl Default for RetrievalOptions {
+    fn default() -> Self {
+        Self {
+            search_mode: default_search_mode(),
+            enable_adjacent: true,
+            enable_rerank: true,
+            min_rerank_score: 0.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PipelineTrace {
     pub query: String,
     pub tool_query: Option<String>,
     pub tool_invoked: bool,
     pub orchestrator_mode: String,
+    pub search_mode: String,
+    pub adjacent_enabled: bool,
+    pub rerank_enabled: bool,
+    pub min_rerank_score: f32,
+    pub filtered_out_count: usize,
+    pub abstained: bool,
     pub dense_model: String,
     pub sparse_model: String,
     pub rerank_model: String,
@@ -147,6 +180,8 @@ pub struct ChatRequest {
     pub doc_ids: Vec<String>,
     #[serde(default = "default_orchestrator_mode")]
     pub orchestrator_mode: String, // "agentic" or "always_retrieve"
+    #[serde(default)]
+    pub retrieval_options: RetrievalOptions,
 }
 
 fn default_orchestrator_mode() -> String {
@@ -168,6 +203,8 @@ pub struct RetrieveRequest {
     pub top_k: Option<usize>,
     #[serde(default)]
     pub doc_ids: Vec<String>,
+    #[serde(default)]
+    pub retrieval_options: RetrievalOptions,
 }
 
 #[derive(Debug, Clone, Serialize)]

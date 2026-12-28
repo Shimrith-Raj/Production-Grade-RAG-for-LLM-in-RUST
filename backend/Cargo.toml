@@ -19,6 +19,14 @@ path = "src/main.rs"
 name = "ingest-pdf"
 path = "src/bin/ingest_pdf.rs"
 
+[[bin]]
+name = "eval-rag"
+path = "src/bin/eval_rag.rs"
+
+[[bin]]
+name = "vectorforge-mcp"
+path = "src/bin/mcp_server.rs"
+
 [dependencies]
 axum = { version = "0.8", features = ["multipart"] }
 tokio = { version = "1", features = ["full"] }
@@ -39,6 +47,8 @@ thiserror = "2"
 regex = "1"
 clap = { version = "4", features = ["derive"] }
 futures-util = "0.3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
 
 [dev-dependencies]
 proptest = "1"

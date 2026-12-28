@@ -34,6 +34,7 @@ struct HeadingMatchers {
     numbered_policy: Regex,
     letter_section: Regex,
     sub_section: Regex,
+    markdown_heading: Regex,
 }
 
 fn heading_matchers() -> &'static HeadingMatchers {
@@ -43,6 +44,7 @@ fn heading_matchers() -> &'static HeadingMatchers {
         numbered_policy: Regex::new(r"^\d{3}(\.\d+){0,3}\s+[A-Z][A-Za-z0-9 ,\-/&()]{2,80}$").unwrap(),
         letter_section: Regex::new(r"^[A-Z]\.\s+[A-Z][A-Za-z0-9 ,\-/&()]{2,70}$").unwrap(),
         sub_section: Regex::new(r"^\d{1,2}\.\d{1,2}(\.\d{1,2})?\s+[A-Z][A-Za-z0-9 ,\-/&()]{2,70}$").unwrap(),
+        markdown_heading: Regex::new(r"^#{1,4}\s+.+").unwrap(),
     })
 }
 
@@ -61,7 +63,8 @@ fn is_heading(line: &str) -> bool {
     }
 
     let m = heading_matchers();
-    if m.chapter.is_match(trimmed)
+    if m.markdown_heading.is_match(trimmed)
+        || m.chapter.is_match(trimmed)
         || m.numbered_policy.is_match(trimmed)
         || m.letter_section.is_match(trimmed)
         || m.sub_section.is_match(trimmed)

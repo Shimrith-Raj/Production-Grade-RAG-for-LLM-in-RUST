@@ -5,6 +5,7 @@ pub mod health;
 
 use crate::models::{ByokConfig, QdrantOverride};
 use crate::services::llm_provider::LlmProviderClient;
+use crate::services::security::validate_outbound_url;
 use axum::http::HeaderMap;
 
 pub fn extract_header_str(headers: &HeaderMap, name: &str) -> Option<String> {
@@ -40,4 +41,24 @@ pub fn extract_qdrant_override(headers: &HeaderMap) -> Option<QdrantOverride> {
     } else {
         None
     }
+}
+
+pub fn validate_request_overrides(
+    byok: Option<&ByokConfig>,
+    qdrant: Option<&QdrantOverride>,
+    allow_private: bool,
+) -> Result<(), String> {
+    if let Some(cfg) = byok {
+        if let Some(ref url) = cfg.base_url {
+            validate_outbound_url(url, allow_private)
+                .map_err(|e| format!("Invalid X-LLM-Base-Url: {}", e))?;
+        }
+    }
+    if let Some(q) = qdrant {
+        if let Some(ref url) = q.url {
+            validate_outbound_url(url, allow_private)
+                .map_err(|e| format!("Invalid X-Qdrant-Url: {}", e))?;
+        }
+    }
+    Ok(())
 }

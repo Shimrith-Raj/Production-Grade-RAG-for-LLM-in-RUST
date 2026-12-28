@@ -1,5 +1,5 @@
 use crate::models::{ChatRequest, ChatResponse, RetrieveRequest, RetrieveResponse, StageTiming};
-use crate::routes::{extract_byok_config, extract_qdrant_override};
+use crate::routes::{extract_byok_config, extract_qdrant_override, validate_request_overrides};
 use crate::services::orchestrator::{elapsed_ms, PreparedChatOutcome, SYSTEM_PROMPT};
 use crate::state::AppState;
 use axum::extract::State;
@@ -26,10 +26,23 @@ pub async fn retrieve(
 
     let top_k = req.top_k.unwrap_or(state.config.default_top_k);
     let qdrant_override = extract_qdrant_override(&headers);
+    if let Err(msg) = validate_request_overrides(
+        None,
+        qdrant_override.as_ref(),
+        state.config.allow_private_override_urls,
+    ) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))));
+    }
 
     let (chunks, trace) = state
         .orchestrator
-        .retrieve_only(query, top_k, &req.doc_ids, qdrant_override.as_ref())
+        .retrieve_with_options(
+            query,
+            top_k,
+            &req.doc_ids,
+            &req.retrieval_options,
+            qdrant_override.as_ref(),
+        )
         .await
         .map_err(|e| {
             (
@@ -70,6 +83,13 @@ pub async fn chat(
 
     let top_k = req.top_k.unwrap_or(state.config.default_top_k);
     let qdrant_override = extract_qdrant_override(&headers);
+    if let Err(msg) = validate_request_overrides(
+        Some(&byok),
+        qdrant_override.as_ref(),
+        state.config.allow_private_override_urls,
+    ) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))));
+    }
 
     let response = state
         .orchestrator
@@ -79,6 +99,7 @@ pub async fn chat(
             top_k,
             &req.doc_ids,
             &req.orchestrator_mode,
+            &req.retrieval_options,
             &byok,
             qdrant_override.as_ref(),
         )
@@ -121,6 +142,13 @@ pub async fn chat_stream(
     let wall_start = Instant::now();
     let top_k = req.top_k.unwrap_or(state.config.default_top_k);
     let qdrant_override = extract_qdrant_override(&headers);
+    if let Err(msg) = validate_request_overrides(
+        Some(&byok),
+        qdrant_override.as_ref(),
+        state.config.allow_private_override_urls,
+    ) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))));
+    }
 
     let outcome = state
         .orchestrator
@@ -130,6 +158,7 @@ pub async fn chat_stream(
             top_k,
             &req.doc_ids,
             &req.orchestrator_mode,
+            &req.retrieval_options,
             &byok,
             qdrant_override.as_ref(),
         )

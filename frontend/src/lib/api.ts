@@ -117,6 +117,12 @@ export async function runRetrieve(
       query,
       top_k: settings.topK,
       doc_ids: docIds,
+      retrieval_options: {
+        search_mode: settings.searchMode,
+        enable_adjacent: settings.enableAdjacent,
+        enable_rerank: settings.enableRerank,
+        min_rerank_score: settings.minRerankScore,
+      },
     }),
   });
   return handleJson<RetrieveApiResponse>(res);
@@ -145,6 +151,12 @@ export async function runChat(
       top_k: settings.topK,
       doc_ids: docIds,
       orchestrator_mode: settings.orchestratorMode,
+      retrieval_options: {
+        search_mode: settings.searchMode,
+        enable_adjacent: settings.enableAdjacent,
+        enable_rerank: settings.enableRerank,
+        min_rerank_score: settings.minRerankScore,
+      },
     }),
   });
   return handleJson<ChatApiResponse>(res);
@@ -173,6 +185,12 @@ export async function runChatStream(
       top_k: settings.topK,
       doc_ids: docIds,
       orchestrator_mode: settings.orchestratorMode,
+      retrieval_options: {
+        search_mode: settings.searchMode,
+        enable_adjacent: settings.enableAdjacent,
+        enable_rerank: settings.enableRerank,
+        min_rerank_score: settings.minRerankScore,
+      },
     }),
   });
 

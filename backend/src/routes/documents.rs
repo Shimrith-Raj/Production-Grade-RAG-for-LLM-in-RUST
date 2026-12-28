@@ -1,5 +1,6 @@
 use crate::models::{DocumentInfo, IngestionJob};
-use crate::routes::{extract_byok_config, extract_qdrant_override};
+use crate::routes::{extract_byok_config, extract_qdrant_override, validate_request_overrides};
+use crate::services::document_parser::is_supported_document;
 use crate::state::AppState;
 use axum::extract::{Multipart, Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -48,15 +49,29 @@ pub async fn upload_document(
     let bytes = file_bytes.ok_or_else(|| {
         (
             StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Missing PDF file field named 'file'." })),
+            Json(json!({ "error": "Missing file field named 'file'." })),
         )
     })?;
 
-    if !filename.to_lowercase().ends_with(".pdf") && !bytes.starts_with(b"%PDF") {
+    if !is_supported_document(&filename, &bytes) {
         return Err((
             StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Only valid PDF files are supported." })),
+            Json(json!({ "error": "Unsupported file type. Supported formats: PDF, Markdown (.md/.markdown), TXT (.txt), DOCX (.docx)." })),
         ));
+    }
+
+    let byok = if enrich_with_llm {
+        Some(extract_byok_config(&headers))
+    } else {
+        None
+    };
+    let qdrant_override = extract_qdrant_override(&headers);
+    if let Err(msg) = validate_request_overrides(
+        byok.as_ref(),
+        qdrant_override.as_ref(),
+        state.config.allow_private_override_urls,
+    ) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))));
     }
 
     let doc_id = Uuid::new_v5(
@@ -66,12 +81,6 @@ pub async fn upload_document(
     .to_string();
 
     let job = state.ingestion.create_job(doc_id.clone(), filename.clone()).await;
-    let byok = if enrich_with_llm {
-        Some(extract_byok_config(&headers))
-    } else {
-        None
-    };
-    let qdrant_override = extract_qdrant_override(&headers);
 
     state.ingestion.spawn_bytes_ingestion(
         job.job_id.clone(),
@@ -109,6 +118,13 @@ pub async fn delete_document(
     Path(doc_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let qdrant_override = extract_qdrant_override(&headers);
+    if let Err(msg) = validate_request_overrides(
+        None,
+        qdrant_override.as_ref(),
+        state.config.allow_private_override_urls,
+    ) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))));
+    }
     let removed = state
         .vector_store
         .delete_document(&doc_id, qdrant_override.as_ref())

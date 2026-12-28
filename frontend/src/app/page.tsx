@@ -71,8 +71,12 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    void refreshStatus(settings);
-  }, [settings, refreshStatus]);
+    void refreshStatus({
+      ...DEFAULT_SETTINGS,
+      qdrantUrl: settings.qdrantUrl,
+      qdrantApiKey: settings.qdrantApiKey,
+    });
+  }, [settings.qdrantUrl, settings.qdrantApiKey, refreshStatus]);
 
   const handleSaveSettings = (next: AppSettings) => {
     setSettings(next);
@@ -260,7 +264,12 @@ export default function HomePage() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <PipelineInspector trace={activeTrace} selectedCitation={selectedCitation} />
+        <PipelineInspector
+          trace={activeTrace}
+          selectedCitation={selectedCitation}
+          settings={settings}
+          onUpdateSettings={handleSaveSettings}
+        />
       </div>
 
       <UploadDrawer

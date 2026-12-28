@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Database, Eye, EyeOff, KeyRound, ShieldCheck, X } from "lucide-react";
 import { AppSettings, LlmProvider, PROVIDER_DEFAULTS } from "@/lib/types";
 
@@ -14,6 +14,12 @@ interface SettingsModalProps {
 export function SettingsModal({ open, settings, onSave, onClose }: SettingsModalProps) {
   const [draft, setDraft] = useState<AppSettings>(settings);
   const [showKey, setShowKey] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setDraft(settings);
+    }
+  }, [open, settings]);
 
   if (!open) return null;
 

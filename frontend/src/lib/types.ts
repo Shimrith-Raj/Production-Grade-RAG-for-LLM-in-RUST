@@ -68,11 +68,19 @@ export interface StageTiming {
   duration_ms: number;
 }
 
+export type SearchMode = "hybrid" | "dense" | "sparse";
+
 export interface PipelineTrace {
   query: string;
   tool_query: string | null;
   tool_invoked: boolean;
   orchestrator_mode: string;
+  search_mode?: SearchMode | string;
+  adjacent_enabled?: boolean;
+  rerank_enabled?: boolean;
+  min_rerank_score?: number;
+  filtered_out_count?: number;
+  abstained?: boolean;
   dense_model: string;
   sparse_model: string;
   rerank_model: string;
@@ -116,6 +124,10 @@ export interface AppSettings {
   baseUrl: string;
   topK: number;
   orchestratorMode: "agentic" | "always_retrieve";
+  searchMode: SearchMode;
+  enableAdjacent: boolean;
+  enableRerank: boolean;
+  minRerankScore: number;
   qdrantUrl: string;
   qdrantApiKey: string;
 }
@@ -176,6 +188,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   baseUrl: "",
   topK: 5,
   orchestratorMode: "agentic",
+  searchMode: "hybrid",
+  enableAdjacent: true,
+  enableRerank: true,
+  minRerankScore: 0,
   qdrantUrl: "",
   qdrantApiKey: "",
 };

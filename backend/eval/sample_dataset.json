@@ -1,0 +1,44 @@
+[
+  {
+    "id": "annual-leave-carryover",
+    "query": "What is the maximum annual leave carryover limit?",
+    "expected_sections": ["512.321"],
+    "expected_pages": [388],
+    "expected_keywords": ["carryover", "annual leave"]
+  },
+  {
+    "id": "sick-leave-documentation",
+    "query": "When is medical documentation required for sick leave absences?",
+    "expected_sections": ["513"],
+    "expected_pages": [],
+    "expected_keywords": ["sick leave", "documentation"]
+  },
+  {
+    "id": "grievance-arbitration",
+    "query": "What is the grievance arbitration procedure and timeline?",
+    "expected_sections": ["650", "grievance"],
+    "expected_pages": [],
+    "expected_keywords": ["grievance"]
+  },
+  {
+    "id": "fmla-eligibility",
+    "query": "Who is eligible for Family and Medical Leave Act FMLA protection?",
+    "expected_sections": ["515"],
+    "expected_pages": [],
+    "expected_keywords": ["fmla"]
+  },
+  {
+    "id": "military-leave",
+    "query": "How much paid military leave do employees receive?",
+    "expected_sections": ["517"],
+    "expected_pages": [],
+    "expected_keywords": ["military leave"]
+  },
+  {
+    "id": "holiday-leave-pay",
+    "query": "What are the eligibility rules for holiday leave pay?",
+    "expected_sections": ["518", "434.4"],
+    "expected_pages": [],
+    "expected_keywords": ["holiday"]
+  }
+]

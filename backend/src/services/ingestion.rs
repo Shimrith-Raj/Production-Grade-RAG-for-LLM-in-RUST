@@ -1,8 +1,9 @@
 use crate::models::{ByokConfig, DocumentInfo, IngestionJob, JobStatus, QdrantOverride};
+use crate::services::document_parser::extract_pages_for_document;
 use crate::services::embedding::EmbeddingService;
 use crate::services::llm_provider::LlmProviderClient;
 use crate::services::orchestrator::RetrievalCache;
-use crate::services::pdf_parser::{build_parsed_document, extract_pages_from_bytes, extract_pages_from_path};
+use crate::services::pdf_parser::{build_parsed_document, extract_pages_from_path};
 use crate::services::sparse::encode_document_sparse;
 use crate::services::vector_store::VectorStoreService;
 use anyhow::Result;
@@ -70,10 +71,19 @@ impl IngestionService {
             started_at: now.clone(),
             updated_at: now,
         };
-        self.jobs
-            .write()
-            .await
-            .insert(job.job_id.clone(), job.clone());
+        let mut jobs = self.jobs.write().await;
+        if jobs.len() > 100 {
+            let mut completed_keys: Vec<(String, String)> = jobs
+                .iter()
+                .filter(|(_, j)| j.status == JobStatus::Completed || j.status == JobStatus::Failed)
+                .map(|(k, j)| (k.clone(), j.updated_at.clone()))
+                .collect();
+            completed_keys.sort_by(|a, b| b.1.cmp(&a.1));
+            for (old_id, _) in completed_keys.into_iter().skip(50) {
+                jobs.remove(&old_id);
+            }
+        }
+        jobs.insert(job.job_id.clone(), job.clone());
         job
     }
 
@@ -139,8 +149,11 @@ impl IngestionService {
         })
         .await;
 
-        let pages = tokio::task::spawn_blocking(move || extract_pages_from_bytes(&bytes))
-            .await??;
+        let filename_for_extract = filename.to_string();
+        let pages = tokio::task::spawn_blocking(move || {
+            extract_pages_for_document(&filename_for_extract, &bytes)
+        })
+        .await??;
 
         let page_count = pages.len();
         self.update_job(job_id, |j| {
@@ -216,7 +229,11 @@ impl IngestionService {
             })
             .await;
 
-            let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
+            // Contextual retrieval prefix improves dense+sparse recall while storing clean text in payload.
+            let texts: Vec<String> = batch
+                .iter()
+                .map(|c| format!("[{} | {}] {}", c.doc_name, c.section_title, c.text))
+                .collect();
             let sparse_vecs: Vec<_> = texts.iter().map(|t| encode_document_sparse(t)).collect();
             let dense_vecs = self
                 .embeddings
@@ -276,9 +293,22 @@ impl IngestionService {
         let t0 = std::time::Instant::now();
         let file_size_bytes = std::fs::metadata(path)?.len();
         let path_owned = path.to_path_buf();
-        info!(file = %path.display(), size_bytes = file_size_bytes, "Stage 1/4: Extracting PDF pages via pdf-extract");
-        let pages = tokio::task::spawn_blocking(move || extract_pages_from_path(&path_owned))
-            .await??;
+        let display_for_extract = display_name.to_string();
+        info!(file = %path.display(), size_bytes = file_size_bytes, "Stage 1/4: Extracting document pages");
+        let pages = tokio::task::spawn_blocking(move || {
+            let ext = path_owned
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            if ext == "pdf" {
+                extract_pages_from_path(&path_owned)
+            } else {
+                let bytes = std::fs::read(&path_owned)?;
+                extract_pages_for_document(&display_for_extract, &bytes)
+            }
+        })
+        .await??;
         let non_empty_pages = pages.iter().filter(|p| !p.text.trim().is_empty()).count();
         info!(
             pages = pages.len(),
@@ -322,7 +352,10 @@ impl IngestionService {
         );
 
         for (i, batch) in parsed.chunks.chunks(eff_batch).enumerate() {
-            let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
+            let texts: Vec<String> = batch
+                .iter()
+                .map(|c| format!("[{} | {}] {}", c.doc_name, c.section_title, c.text))
+                .collect();
             let sparse_vecs: Vec<_> = texts.iter().map(|t| encode_document_sparse(t)).collect();
             let dense_vecs = self.embeddings.embed_batch(texts, Some(eff_batch)).await?;
             self.vector_store

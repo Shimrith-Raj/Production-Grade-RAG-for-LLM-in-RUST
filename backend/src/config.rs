@@ -14,6 +14,7 @@ pub struct AppConfig {
     pub chunk_size: usize,
     pub chunk_overlap: usize,
     pub cors_origins: Vec<String>,
+    pub allow_private_override_urls: bool,
 }
 
 impl AppConfig {
@@ -74,6 +75,11 @@ impl AppConfig {
             .filter(|s| !s.is_empty())
             .collect();
 
+        let allow_private_override_urls = env::var("ALLOW_PRIVATE_OVERRIDE_URLS")
+            .ok()
+            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+            .unwrap_or(false);
+
         Self {
             host,
             port,
@@ -86,6 +92,7 @@ impl AppConfig {
             chunk_size,
             chunk_overlap,
             cors_origins,
+            allow_private_override_urls,
         }
     }
 

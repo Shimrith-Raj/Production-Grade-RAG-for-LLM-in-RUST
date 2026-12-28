@@ -1,8 +1,11 @@
+pub mod document_parser;
 pub mod embedding;
+pub mod evaluation;
 pub mod ingestion;
 pub mod llm_provider;
 pub mod orchestrator;
 pub mod pdf_parser;
 pub mod reranker;
+pub mod security;
 pub mod sparse;
 pub mod vector_store;

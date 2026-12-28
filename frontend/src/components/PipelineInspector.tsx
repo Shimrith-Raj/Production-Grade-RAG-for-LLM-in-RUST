@@ -10,14 +10,27 @@ import {
   Sparkles,
   Timer,
 } from "lucide-react";
-import { PipelineTrace } from "@/lib/types";
+import { AppSettings, PipelineTrace, SearchMode } from "@/lib/types";
 
 interface PipelineInspectorProps {
   trace: PipelineTrace | null;
   selectedCitation: number | null;
+  settings: AppSettings;
+  onUpdateSettings: (next: AppSettings) => void;
 }
 
-export function PipelineInspector({ trace, selectedCitation }: PipelineInspectorProps) {
+const SEARCH_MODES: { value: SearchMode; label: string }[] = [
+  { value: "hybrid", label: "Hybrid" },
+  { value: "dense", label: "Dense" },
+  { value: "sparse", label: "Sparse" },
+];
+
+export function PipelineInspector({
+  trace,
+  selectedCitation,
+  settings,
+  onUpdateSettings,
+}: PipelineInspectorProps) {
   const [expandedJsonIds, setExpandedJsonIds] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<"reranked" | "rrf">("reranked");
 
@@ -35,7 +48,7 @@ export function PipelineInspector({ trace, selectedCitation }: PipelineInspector
 
   return (
     <aside className="hidden lg:flex w-80 xl:w-96 shrink-0 border-l border-zinc-800 bg-surface flex-col min-h-0">
-      <div className="p-3.5 border-b border-zinc-800">
+      <div className="p-3.5 border-b border-zinc-800 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-cyan-400" />
@@ -49,6 +62,84 @@ export function PipelineInspector({ trace, selectedCitation }: PipelineInspector
               {trace.total_duration_ms.toFixed(1)} ms
             </span>
           )}
+        </div>
+
+        {/* Live A/B Pipeline Controls */}
+        <div className="rounded-lg border border-zinc-800 bg-obsidian/90 p-2.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+              Live Pipeline Controls
+            </span>
+            <span className="text-[10px] font-mono text-cyan-400 uppercase">
+              {settings.searchMode}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-0.5 rounded-md border border-zinc-800 bg-surface p-0.5 text-[10px] font-mono">
+            {SEARCH_MODES.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                onClick={() => onUpdateSettings({ ...settings, searchMode: m.value })}
+                className={`py-1 rounded transition-colors ${
+                  settings.searchMode === m.value
+                    ? "bg-elevated text-cyan-300 border border-cyan-500/40"
+                    : "text-zinc-500 hover:text-zinc-300"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateSettings({ ...settings, enableAdjacent: !settings.enableAdjacent })
+              }
+              className={`px-2 py-1 rounded-md border flex items-center justify-between transition-colors ${
+                settings.enableAdjacent
+                  ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                  : "bg-surface border-zinc-800 text-zinc-500"
+              }`}
+            >
+              <span>Adjacent</span>
+              <span>{settings.enableAdjacent ? "ON" : "OFF"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateSettings({ ...settings, enableRerank: !settings.enableRerank })
+              }
+              className={`px-2 py-1 rounded-md border flex items-center justify-between transition-colors ${
+                settings.enableRerank
+                  ? "bg-violet-500/15 border-violet-500/40 text-violet-300"
+                  : "bg-surface border-zinc-800 text-zinc-500"
+              }`}
+            >
+              <span>Rerank</span>
+              <span>{settings.enableRerank ? "ON" : "OFF"}</span>
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-zinc-500">Min Confidence</span>
+              <span className="text-emerald-400">{settings.minRerankScore}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={90}
+              step={5}
+              value={settings.minRerankScore}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, minRerankScore: Number(e.target.value) })
+              }
+              className="w-full accent-cyan-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -89,6 +180,15 @@ export function PipelineInspector({ trace, selectedCitation }: PipelineInspector
               </div>
             </div>
           </div>
+
+          {/* Confidence Gate Badge */}
+          {(trace.abstained || (trace.filtered_out_count ?? 0) > 0) && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-mono text-amber-300">
+              {trace.abstained
+                ? `Abstained: 0 chunks met min confidence (${(trace.min_rerank_score ?? 0).toFixed(0)}%)`
+                : `Confidence gate dropped ${trace.filtered_out_count} chunk(s) below ${(trace.min_rerank_score ?? 0).toFixed(0)}%`}
+            </div>
+          )}
 
           {/* Stage Latency Pills */}
           <div className="space-y-1.5">

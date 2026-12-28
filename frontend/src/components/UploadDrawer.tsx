@@ -13,11 +13,13 @@ interface UploadDrawerProps {
 }
 
 const STAGES: { key: string; label: string }[] = [
-  { key: "extracting", label: "Extract PDF" },
+  { key: "extracting", label: "Extract Document" },
   { key: "chunking", label: "Section Chunking" },
   { key: "embedding", label: "Dense + BM25 Embed" },
   { key: "storing", label: "Qdrant Store" },
 ];
+
+const ACCEPTED_EXTENSIONS = [".pdf", ".md", ".markdown", ".txt", ".docx"];
 
 export function UploadDrawer({ open, settings, onClose, onIngested }: UploadDrawerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,8 +48,9 @@ export function UploadDrawer({ open, settings, onClose, onIngested }: UploadDraw
   if (!open) return null;
 
   const startUpload = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      setError("Please select a valid .pdf file.");
+    const lower = file.name.toLowerCase();
+    if (!ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+      setError("Please select a supported file (.pdf, .md, .markdown, .txt, or .docx).");
       return;
     }
     setError(null);
@@ -75,7 +78,9 @@ export function UploadDrawer({ open, settings, onClose, onIngested }: UploadDraw
         <div className="h-14 px-5 border-b border-zinc-800 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">Document Ingestion Pipeline</h2>
-            <p className="text-[11px] font-mono text-zinc-500">PDF → Sections → Linked Chunks → Qdrant</p>
+            <p className="text-[11px] font-mono text-zinc-500">
+              PDF · Markdown · TXT · DOCX → Sections → Linked Chunks → Qdrant
+            </p>
           </div>
           <button
             onClick={() => {
@@ -113,7 +118,7 @@ export function UploadDrawer({ open, settings, onClose, onIngested }: UploadDraw
             <input
               ref={inputRef}
               type="file"
-              accept="application/pdf,.pdf"
+              accept=".pdf,.md,.markdown,.txt,.docx,application/pdf,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -127,10 +132,10 @@ export function UploadDrawer({ open, settings, onClose, onIngested }: UploadDraw
               <FileUp className="h-8 w-8 text-cyan-400 mx-auto mb-3" />
             )}
             <p className="text-sm font-medium text-zinc-200">
-              Drop a PDF here or click to browse
+              Drop a document here or click to browse
             </p>
             <p className="text-xs text-zinc-500 mt-1">
-              Max 100 MB · Processed locally by pure Rust (`pdf-extract` + `fastembed`)
+              PDF, Markdown, TXT, or DOCX · Max 100 MB · Processed locally in pure Rust
             </p>
           </div>
 

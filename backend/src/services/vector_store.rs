@@ -3,11 +3,11 @@ use crate::services::embedding::DENSE_VECTOR_DIM;
 use crate::services::sparse::SparseEmbedding;
 use anyhow::{Context, Result};
 use qdrant_client::qdrant::{
-    value::Kind as QdrantValueKind, Condition, CreateCollectionBuilder, DeletePointsBuilder,
-    Distance, Filter, Fusion, GetPointsBuilder, Modifier, PointId, PointStruct,
-    PrefetchQueryBuilder, Query, QueryPointsBuilder, SparseVectorParamsBuilder,
-    SparseVectorsConfigBuilder, UpsertPointsBuilder, Vector, VectorParamsBuilder,
-    VectorsConfigBuilder,
+    value::Kind as QdrantValueKind, Condition, CreateCollectionBuilder,
+    CreateFieldIndexCollectionBuilder, DeletePointsBuilder, Distance, FieldType, Filter, Fusion,
+    GetPointsBuilder, Modifier, PointId, PointStruct, PrefetchQueryBuilder, Query,
+    QueryPointsBuilder, SparseVectorParamsBuilder, SparseVectorsConfigBuilder,
+    UpsertPointsBuilder, Vector, VectorInput, VectorParamsBuilder, VectorsConfigBuilder,
 };
 use qdrant_client::{Payload, Qdrant};
 use serde_json::{json, Value};
@@ -148,6 +148,26 @@ impl VectorStoreService {
                 .await
                 .context("Failed to create Qdrant hybrid collection")?;
         }
+
+        // Ensure payload indexes exist for fast filtered search (idempotent).
+        let indexes = [
+            ("doc_id", FieldType::Keyword),
+            ("page_number", FieldType::Integer),
+            ("section_title", FieldType::Text),
+            ("keywords", FieldType::Keyword),
+        ];
+        for (field, field_type) in indexes {
+            if let Err(err) = client
+                .create_field_index(CreateFieldIndexCollectionBuilder::new(
+                    &self.collection_name,
+                    field,
+                    field_type,
+                ))
+                .await
+            {
+                tracing::debug!(field, error = %err, "Skipping payload index creation (may already exist)");
+            }
+        }
         Ok(())
     }
 
@@ -228,6 +248,98 @@ impl VectorStoreService {
         Ok(())
     }
 
+    /// Perform Qdrant search in `"hybrid"` (RRF), `"dense"`, or `"sparse"` mode.
+    /// Returns up to `top_k * 2` candidate chunks.
+    pub async fn search_with_mode(
+        &self,
+        dense_query: Vec<f32>,
+        sparse_query: SparseEmbedding,
+        top_k: usize,
+        doc_ids: &[String],
+        search_mode: &str,
+        override_cfg: Option<&QdrantOverride>,
+    ) -> Result<Vec<CandidateChunk>> {
+        let (client, _) = self.resolve_client(override_cfg)?;
+        let prefetch_limit = (top_k.max(1) * 4) as u64;
+        let result_limit = (top_k.max(1) * 2) as u64;
+        let filter = build_doc_filter(doc_ids);
+
+        let query_builder = match search_mode {
+            "dense" => {
+                let mut qb = QueryPointsBuilder::new(&self.collection_name)
+                    .query(Query::new_nearest(dense_query))
+                    .using("dense")
+                    .limit(result_limit)
+                    .with_payload(true);
+                if let Some(f) = filter {
+                    qb = qb.filter(f);
+                }
+                qb
+            }
+            "sparse" => {
+                if sparse_query.indices.is_empty() {
+                    return Ok(Vec::new());
+                }
+                let mut qb = QueryPointsBuilder::new(&self.collection_name)
+                    .query(Query::new_nearest(VectorInput::new_sparse(
+                        sparse_query.indices,
+                        sparse_query.values,
+                    )))
+                    .using("sparse")
+                    .limit(result_limit)
+                    .with_payload(true);
+                if let Some(f) = filter {
+                    qb = qb.filter(f);
+                }
+                qb
+            }
+            _ => {
+                let mut dense_prefetch = PrefetchQueryBuilder::default()
+                    .query(Query::new_nearest(dense_query))
+                    .using("dense")
+                    .limit(prefetch_limit);
+                if let Some(ref f) = filter {
+                    dense_prefetch = dense_prefetch.filter(f.clone());
+                }
+
+                let mut qb = QueryPointsBuilder::new(&self.collection_name)
+                    .add_prefetch(dense_prefetch);
+
+                // Only add sparse prefetch when the query contains at least one non-stopword token
+                if !sparse_query.indices.is_empty() {
+                    let mut sparse_prefetch = PrefetchQueryBuilder::default()
+                        .query(Query::new_nearest(VectorInput::new_sparse(
+                            sparse_query.indices,
+                            sparse_query.values,
+                        )))
+                        .using("sparse")
+                        .limit(prefetch_limit);
+                    if let Some(ref f) = filter {
+                        sparse_prefetch = sparse_prefetch.filter(f.clone());
+                    }
+                    qb = qb.add_prefetch(sparse_prefetch);
+                }
+
+                qb.query(Query::new_fusion(Fusion::Rrf))
+                    .limit(result_limit)
+                    .with_payload(true)
+            }
+        };
+
+        let response = client
+            .query(query_builder)
+            .await
+            .with_context(|| format!("Qdrant {} query failed", search_mode))?;
+
+        let mut hits = Vec::with_capacity(response.result.len());
+        for pt in response.result {
+            if let Some(candidate) = payload_to_candidate(pt.id, pt.payload, "rrf", Some(pt.score)) {
+                hits.push(candidate);
+            }
+        }
+        Ok(hits)
+    }
+
     /// Perform Qdrant native Hybrid Search (`dense` Cosine + `sparse` BM25/IDF) fused via RRF.
     /// Returns up to `top_k * 2` fused candidate chunks.
     pub async fn hybrid_search_rrf(
@@ -238,55 +350,15 @@ impl VectorStoreService {
         doc_ids: &[String],
         override_cfg: Option<&QdrantOverride>,
     ) -> Result<Vec<CandidateChunk>> {
-        let (client, _) = self.resolve_client(override_cfg)?;
-        let prefetch_limit = (top_k.max(1) * 4) as u64;
-        let rrf_limit = (top_k.max(1) * 2) as u64;
-
-        let filter = build_doc_filter(doc_ids);
-
-        let mut dense_prefetch = PrefetchQueryBuilder::default()
-            .query(Query::new_nearest(dense_query))
-            .using("dense")
-            .limit(prefetch_limit);
-        if let Some(ref f) = filter {
-            dense_prefetch = dense_prefetch.filter(f.clone());
-        }
-
-        let mut query_builder = QueryPointsBuilder::new(&self.collection_name)
-            .add_prefetch(dense_prefetch);
-
-        // Only add sparse prefetch when the query contains at least one non-stopword token
-        if !sparse_query.indices.is_empty() {
-            let mut sparse_prefetch = PrefetchQueryBuilder::default()
-                .query(Query::new_nearest(qdrant_client::qdrant::VectorInput::new_sparse(
-                    sparse_query.indices,
-                    sparse_query.values,
-                )))
-                .using("sparse")
-                .limit(prefetch_limit);
-            if let Some(ref f) = filter {
-                sparse_prefetch = sparse_prefetch.filter(f.clone());
-            }
-            query_builder = query_builder.add_prefetch(sparse_prefetch);
-        }
-
-        query_builder = query_builder
-            .query(Query::new_fusion(Fusion::Rrf))
-            .limit(rrf_limit)
-            .with_payload(true);
-
-        let response = client
-            .query(query_builder)
-            .await
-            .context("Qdrant hybrid RRF query failed")?;
-
-        let mut hits = Vec::with_capacity(response.result.len());
-        for pt in response.result {
-            if let Some(candidate) = payload_to_candidate(pt.id, pt.payload, "rrf", Some(pt.score)) {
-                hits.push(candidate);
-            }
-        }
-        Ok(hits)
+        self.search_with_mode(
+            dense_query,
+            sparse_query,
+            top_k,
+            doc_ids,
+            "hybrid",
+            override_cfg,
+        )
+        .await
     }
 
     /// Fetch neighboring `prev_chunk_id` and `next_chunk_id` chunks for the top RRF hits,
@@ -522,7 +594,15 @@ fn save_registry(path: &PathBuf, docs: &[DocumentInfo]) -> Result<()> {
         std::fs::create_dir_all(parent).ok();
     }
     let data = serde_json::to_string_pretty(docs)?;
-    std::fs::write(path, data)
-        .with_context(|| format!("Failed to save document registry to {}", path.display()))?;
+    let tmp_path = path.with_extension("json.tmp");
+    std::fs::write(&tmp_path, data)
+        .with_context(|| format!("Failed to write temp document registry to {}", tmp_path.display()))?;
+    std::fs::rename(&tmp_path, path).with_context(|| {
+        format!(
+            "Failed to atomically move registry {} -> {}",
+            tmp_path.display(),
+            path.display()
+        )
+    })?;
     Ok(())
 }
